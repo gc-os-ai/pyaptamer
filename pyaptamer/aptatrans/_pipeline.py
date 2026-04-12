@@ -6,6 +6,7 @@ candidate aptamers recommendation.
 __author__ = ["nennomp"]
 __all__ = ["AptaTransPipeline"]
 
+import warnings
 
 import torch
 from torch import Tensor
@@ -205,14 +206,17 @@ class AptaTransPipeline:
         self,
         target: str,
         n_candidates: int = 10,
+        max_attempts: int | None = None,
+        max_stalled: int | None = None,
         verbose: bool = True,
     ) -> set[tuple[str, str, float]]:
         """Recommend aptamer candidates for a given target protein.
 
         The Monte Carlo Tree Search (MCTS) algorithm is used to generate candidate
         aptamers. Then, AptaTrans' deep neural network is used as a scoring function to
-        evaluate the candidates, inside the Aptamer() experiment. The process stop when
-        `n_candidates` unique candidates are generated.
+        evaluate the candidates, inside the Aptamer() experiment. The process stops when
+        `n_candidates` unique candidates are generated, `max_stalled` consecutive runs
+        return a duplicate, or `max_attempts` MCTS runs have been exhausted.
 
         Parameters
         ----------
@@ -220,6 +224,21 @@ class AptaTransPipeline:
             The target protein sequence.
         n_candidates : int, optional, default=10
             The number of candidate aptamers to generate.
+        max_attempts : int or None, optional, default=None
+            Maximum number of MCTS runs before stopping. Prevents an infinite loop
+            when the search space is degenerate and MCTS keeps returning duplicate
+            candidates.
+            If None, defaults to ``max(100, 10 * n_candidates)``. If the limit is
+            reached before collecting ``n_candidates`` unique candidates, a
+            ``UserWarning`` is issued and the partial results collected so far are
+            returned.
+        max_stalled : int or None, optional, default=None
+            Maximum number of consecutive MCTS runs that may return an already seen
+            candidate before stopping. The counter resets whenever a new unique
+            candidate is found. This stops a degenerate search early, instead of running
+            every one of the ``max_attempts`` runs, each of which is expensive. If None,
+            defaults to ``max(10, 3 * n_candidates)``. Reaching this limit warns and
+            returns partial results, as ``max_attempts`` does.
         verbose : bool, optional, default=True
             If True, enables print statements for debugging and progress tracking.
 
@@ -229,6 +248,11 @@ class AptaTransPipeline:
             A set of tuples containing reconstructed and unrecontructed candidate
             aptamer sequence, and the corresponding score.
         """
+        if max_attempts is None:
+            max_attempts = max(100, 10 * n_candidates)
+        if max_stalled is None:
+            max_stalled = max(10, 3 * n_candidates)
+
         experiment = self._init_aptamer_experiment(target)
 
         # initialize MCTS with the experiment
@@ -240,11 +264,33 @@ class AptaTransPipeline:
 
         # generate aptamer candidates
         candidates = {}
-        while len(candidates) < n_candidates:
+        attempts = 0
+        stalled = 0
+        while len(candidates) < n_candidates and attempts < max_attempts:
             result = mcts.run(verbose=verbose)
             candidate, sequence, score = tuple(result.values())
+            attempts += 1
             if candidate not in candidates:
                 candidates[candidate] = (candidate, sequence, score.item())
+                stalled = 0
+            else:
+                stalled += 1
+                if stalled >= max_stalled:
+                    break
+
+        if len(candidates) < n_candidates:
+            if stalled >= max_stalled:
+                reason = f"max_stalled={max_stalled} consecutive duplicate candidates"
+            else:
+                reason = f"max_attempts={max_attempts} MCTS runs"
+            warnings.warn(
+                f"recommend() stopped after {reason}, before collecting "
+                f"{n_candidates} unique candidates. "
+                f"Returning {len(candidates)} candidate(s). "
+                "Consider increasing max_attempts, max_stalled or n_iterations.",
+                UserWarning,
+                stacklevel=2,
+            )
 
         if verbose:
             for candidate, sequence, score in candidates.values():

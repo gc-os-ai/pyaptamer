@@ -440,6 +440,106 @@ class TestAptaTransPipeline:
         assert isinstance(candidates, set)
         assert len(candidates) == n_candidates  # should be exactly n_candidates
 
+    def _duplicate_pipeline(self, monkeypatch, candidates):
+        """Pipeline whose MCTS returns `candidates` in order, repeating the last one.
+
+        Returns the pipeline and a list recording the candidate of every MCTS run.
+        """
+        device = torch.device("cpu")
+        model = MockAptaTransNeuralNet(device)
+        prot_words = {"AUG": 0.8, "GCA": 0.6, "UGC": 0.4, "CUA": 0.2}
+        pipeline = AptaTransPipeline(device=device, model=model, prot_words=prot_words)
+
+        monkeypatch.setattr(
+            pipeline,
+            "_init_aptamer_experiment",
+            lambda target: type(
+                "MockExperiment", (), {"evaluate": lambda self, cand: torch.tensor(0.5)}
+            )(),
+        )
+
+        runs = []
+
+        class MockMCTS:
+            def __init__(self, **kwargs):
+                pass
+
+            def run(self, verbose=False):
+                candidate = candidates[min(len(runs), len(candidates) - 1)]
+                runs.append(candidate)
+                return {
+                    "candidate": candidate,
+                    "sequence": f"seq_{candidate}",
+                    "score": torch.tensor(0.1),
+                }
+
+        monkeypatch.setattr("pyaptamer.aptatrans._pipeline.MCTS", MockMCTS)
+        return pipeline, runs
+
+    def test_recommend_stops_at_max_attempts(self, monkeypatch):
+        """recommend() should warn and return partial results once max_attempts is
+        exhausted, instead of looping forever on duplicate candidates."""
+        pipeline, runs = self._duplicate_pipeline(monkeypatch, ["AAAA"])
+
+        with pytest.warns(UserWarning, match="max_attempts=5 MCTS runs"):
+            result = pipeline.recommend(
+                target="AUGCAUGC",
+                n_candidates=3,
+                max_attempts=5,
+                max_stalled=100,
+            )
+
+        # only 1 unique candidate despite requesting 3
+        assert isinstance(result, set)
+        assert len(result) == 1
+        assert len(runs) == 5
+
+    def test_recommend_stops_early_when_stalled(self, monkeypatch):
+        """recommend() should stop after max_stalled consecutive duplicates, well
+        before max_attempts, since every MCTS run is expensive."""
+        pipeline, runs = self._duplicate_pipeline(monkeypatch, ["AAAA"])
+
+        with pytest.warns(UserWarning, match="max_stalled=3 consecutive duplicate"):
+            result = pipeline.recommend(
+                target="AUGCAUGC",
+                n_candidates=3,
+                max_attempts=1000,
+                max_stalled=3,
+            )
+
+        assert len(result) == 1
+        # one run finding "AAAA", then 3 stalled runs
+        assert len(runs) == 4
+
+    def test_recommend_stalled_counter_resets_on_new_candidate(self, monkeypatch):
+        """A new unique candidate should reset the stalled counter, so duplicates
+        before it do not count towards max_stalled."""
+        pipeline, runs = self._duplicate_pipeline(monkeypatch, ["AAAA", "AAAA", "CCCC"])
+
+        with pytest.warns(UserWarning, match="max_stalled=2 consecutive duplicate"):
+            result = pipeline.recommend(
+                target="AUGCAUGC",
+                n_candidates=3,
+                max_attempts=1000,
+                max_stalled=2,
+            )
+
+        # both unique candidates are returned
+        assert {candidate for candidate, _, _ in result} == {"AAAA", "CCCC"}
+        # AAAA, 1 duplicate, CCCC (resets), then 2 stalled runs
+        assert len(runs) == 5
+
+    def test_recommend_limit_defaults_scale_with_n_candidates(self, monkeypatch):
+        """Default limits should be max(100, 10 * n_candidates) attempts and
+        max(10, 3 * n_candidates) consecutive duplicates."""
+        pipeline, runs = self._duplicate_pipeline(monkeypatch, ["AAAA"])
+
+        # n_candidates=5 -> max_attempts=100, max_stalled=15, so stalling stops first
+        with pytest.warns(UserWarning, match="max_stalled=15 consecutive duplicate"):
+            pipeline.recommend(target="AUGCAUGC", n_candidates=5)
+
+        assert len(runs) == 16
+
     @pytest.mark.parametrize(
         "device, candidate, target",
         [
