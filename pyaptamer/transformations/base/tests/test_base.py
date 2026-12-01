@@ -106,6 +106,7 @@ class PackageConfig:
         "maintainers",
         "capability:y",
         "capability:multivariate",
+        "capability:aggregation",
         "property:fit_is_empty",
         "property:elementwise",
         "output_type",
@@ -123,7 +124,12 @@ class TransformerFixtureGenerator(PackageConfig, BaseFixtureGenerator):
     object_type_filter = BaseTransform
 
     def _all_objects(self):
-        return super()._all_objects() + [_RowCounter]
+        objects = super()._all_objects() + [_RowCounter]
+        return [
+            obj
+            for obj in objects
+            if not obj.get_class_tag("capability:aggregation", False)
+        ]
 
 
 class TestAllTransformers(TransformerFixtureGenerator, TestAllObjects):
