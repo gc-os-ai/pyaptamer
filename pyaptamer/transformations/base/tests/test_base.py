@@ -103,9 +103,9 @@ class PackageConfig:
         "maintainers",
         "capability:y",
         "capability:multivariate",
-        "capability:aggregation",
         "property:fit_is_empty",
         "property:elementwise",
+        "property:replaces_index",
         "output_type",
     ]
 
@@ -121,12 +121,7 @@ class TransformerFixtureGenerator(PackageConfig, BaseFixtureGenerator):
     object_type_filter = BaseTransform
 
     def _all_objects(self):
-        objects = super()._all_objects() + [_RowCounter]
-        return [
-            obj
-            for obj in objects
-            if not obj.get_class_tag("capability:aggregation", False)
-        ]
+        return super()._all_objects() + [_RowCounter]
 
 
 class TestAllTransformers(TransformerFixtureGenerator, TestAllObjects):
@@ -178,9 +173,10 @@ class TestAllTransformers(TransformerFixtureGenerator, TestAllObjects):
         """transform returns a DataFrame indexed by rows of the input.
 
         The output index is a subset of the input index. Transformers may
-        drop rows (PrimerTrimmer with ``on_unmatched="drop"``); none of the
-        current transformers adds rows.
+        drop rows (PrimerTrimmer with ``on_unmatched="drop"``).
         """
+        if object_instance.get_tag("property:replaces_index"):
+            pytest.skip("the output has its own index, not the input index")
         args = _scenario_for(object_instance).args
         X = args["transform"]["X"]
         Xt = object_instance.fit(**args["fit"]).transform(X)
@@ -236,6 +232,8 @@ class TestAllTransformers(TransformerFixtureGenerator, TestAllObjects):
         """ApplyToCols gives the one-column output, renamed, with the other columns unchanged."""  # noqa: E501
         if object_instance.get_tag("capability:multivariate", False):
             pytest.skip("multivariate transformers see the whole frame")
+        if object_instance.get_tag("property:replaces_index"):
+            pytest.skip("the output has its own index, not the input index")
         args = _scenario_for(object_instance).args
         X_fit, X = args["fit"]["X"], args["transform"]["X"]
         column = X.columns[0]
