@@ -109,15 +109,17 @@ def test_spearman_z_perfect_decreasing_trend():
 
 
 @pytest.mark.parametrize(
-    ("x", "y"),
+    ("x", "y", "expected"),
     [
-        ([0, 1, 2, 3], [1, 1, 1, 1]),  # constant series -> NaN p-value
-        ([0, 1], [0, 1]),  # fewer than three points -> NaN p-value
+        ([0, 1, 2, 3], [1, 1, 1, 1], -8.0),  # constant series -> NaN correlation
+        ([0, 1, 2, 3, 4], [4, 2, 3, 1, 0], -8.0),  # slightly falling
+        ([0, 1], [0, 1], 8.0),  # two rounds: exact, rising
+        ([0, 1], [1, 0], -8.0),  # two rounds: exact, falling
     ],
 )
-def test_spearman_z_treats_na_p_as_one(x, y):
-    """As in MPBind v2.1, an NA p-value becomes 1 and thus Z = -8."""
-    assert spearman_z(x, y) == -8.0
+def test_spearman_z_treats_a_non_positive_trend_as_the_floor(x, y, expected):
+    """As in the Java version, only a rising trend scores above the floor."""
+    assert spearman_z(x, y) == expected
 
 
 def test_spearman_p_matches_right_tail():
@@ -128,12 +130,15 @@ def test_spearman_p_matches_right_tail():
 
 
 @pytest.mark.parametrize(
-    ("x", "y"),
+    ("x", "y", "expected"),
     [
-        ([0, 1, 2, 3], [1, 1, 1, 1]),  # constant series -> NaN p-value
-        ([0, 1], [0, 1]),  # fewer than three points -> NaN p-value
+        ([0, 1, 2, 3], [1, 1, 1, 1], 1.0),  # constant series -> NaN correlation
+        ([0, 1, 2, 3, 4], [4, 2, 3, 1, 0], 1.0),  # slightly falling
+        ([0, 1, 2, 3], [3, 2, 1, 0], 1.0),  # perfectly falling
+        ([0, 1], [0, 1], 0.0),  # two rounds: exact, rising
+        ([0, 1], [1, 0], 1.0),  # two rounds: exact, falling
     ],
 )
-def test_spearman_p_treats_na_p_as_one(x, y):
-    """As in MPBind v2.1, an NA p-value becomes 1 before any Z conversion."""
-    assert spearman_p(x, y) == 1.0
+def test_spearman_p_treats_a_non_positive_trend_as_one(x, y, expected):
+    """As in the Java version, only a rising trend has a p-value below one."""
+    assert spearman_p(x, y) == expected

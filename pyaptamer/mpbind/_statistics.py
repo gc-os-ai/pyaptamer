@@ -3,11 +3,12 @@
 __author__ = ["RaffaelKrug"]
 __all__ = ["fisher_p", "fisher_z", "spearman_p", "spearman_z", "z_from_p"]
 
-from math import isnan
+from math import isnan, sqrt
 from operator import index
 from warnings import catch_warnings, simplefilter
 
 from scipy.stats import fisher_exact, norm, spearmanr
+from scipy.stats import t as t_dist
 
 _CLIP = 8.0
 _CLIP_THRESHOLD = 1e-15
@@ -127,8 +128,12 @@ def fisher_z(a: int, b: int, c: int, d: int) -> float:
 def spearman_p(x, y) -> float:
     """Compute the right-tail p-value of a one-sided Spearman trend.
 
-    The p-value comes from ``spearmanr(..., alternative="greater")``. An NA
-    p-value, e.g. for constant input or fewer than three points, becomes ``1``.
+    A non-positive rank correlation counts as no evidence for a rising trend,
+    so it gives ``1``. Otherwise the p-value comes from the t approximation
+    with ``n - 2`` degrees of freedom, as in the Java version of MPBind. A
+    perfect rise gives ``0``, and with exactly two rounds the trend is exact:
+    a rising pair gives ``0`` and any other pair ``1``. An NA correlation,
+    for example from a constant series, gives ``1``.
 
     Parameters
     ----------
@@ -145,16 +150,29 @@ def spearman_p(x, y) -> float:
     >>> from pyaptamer.mpbind import spearman_p
     >>> round(spearman_p([0, 1, 2, 3, 4], [0, 1, 2, 4, 3]), 6)
     0.018693
+    >>> spearman_p([0, 1, 2, 3, 4], [4, 2, 3, 1, 0])
+    1.0
     >>> spearman_p([0, 1, 2, 3], [1, 1, 1, 1])
     1.0
     """
+    if len(x) < 2:
+        return 1.0
+    if len(x) == 2:
+        rising = (x[1] - x[0]) * (y[1] - y[0])
+        return 0.0 if rising > 0 else 1.0
+
     with catch_warnings():
         simplefilter("ignore")
-        p = float(spearmanr(x, y, alternative="greater").pvalue)
+        rho = float(spearmanr(x, y).statistic)
 
-    if isnan(p):
+    if isnan(rho) or rho <= 0.0:
         return 1.0
-    return p
+    if rho >= 1.0:
+        return 0.0
+
+    n = len(x)
+    t_value = rho * sqrt((n - 2) / (1.0 - rho * rho))
+    return float(t_dist.sf(t_value, n - 2))
 
 
 def spearman_z(x, y) -> float:
@@ -168,6 +186,8 @@ def spearman_z(x, y) -> float:
     >>> from pyaptamer.mpbind import spearman_z
     >>> round(spearman_z([0, 1, 2, 3, 4], [0, 1, 2, 4, 3]), 3)
     2.082
+    >>> spearman_z([0, 1, 2, 3, 4], [4, 2, 3, 1, 0])
+    -8.0
     >>> spearman_z([0, 1, 2, 3], [1, 1, 1, 1])
     -8.0
     """
