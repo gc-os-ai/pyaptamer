@@ -74,13 +74,27 @@ jobs:
         with:
           fetch-depth: 0  # Needed to access the full git history
 
-      - name: Fetch main branch
-        run: git fetch origin main
+      - name: Select comparison base
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case "$EVENT_NAME" in
+            push) base="$PUSH_BEFORE" ;;
+            pull_request) base="$PR_BASE" ;;
+            *) base="" ;;
+          esac
+
+          # Run both checks if there is no usable base, including manual runs.
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "DIFF_BASE=$base" >> "$GITHUB_ENV"
+          fi
 
       - name: Check if examples, pyaptamer or pyproject.toml changed
         id: check
         run: |
-          if git diff --quiet origin/main -- examples/ pyaptamer/ pyproject.toml; then
+          if [ -n "$DIFF_BASE" ] && git diff --quiet "$DIFF_BASE" HEAD -- examples/ pyaptamer/ pyproject.toml; then
             echo "No notebook related changes"
             echo "notebooks=false" >> $GITHUB_OUTPUT
           else
@@ -91,7 +105,7 @@ jobs:
       - name: Check if anything outside docs changed
         id: check-code
         run: |
-          if git diff --quiet origin/main -- . ':(exclude)docs/**'; then
+          if [ -n "$DIFF_BASE" ] && git diff --quiet "$DIFF_BASE" HEAD -- . ':(exclude)docs/**'; then
             echo "Docs-only change, test matrix will be skipped"
             echo "code=false" >> $GITHUB_OUTPUT
           else
