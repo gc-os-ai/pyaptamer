@@ -4,11 +4,13 @@ __author__ = ["RaffaelKrug"]
 __all__ = ["MpBindPipeline"]
 
 from skbase.base import BaseEstimator
+from sklearn.base import clone
 
 from pyaptamer.mpbind._aptamer_scores import AptamerScores
-from pyaptamer.mpbind._motif_scores import MotifScores
+from pyaptamer.mpbind._motif_scores import MotifScores, _sequence_column
 from pyaptamer.transformations.encode import MotifCounts
 from pyaptamer.transformations.transform import SequenceCounts
+from pyaptamer.utils._check_x import check_X
 
 
 class MpBindPipeline(BaseEstimator):
@@ -31,9 +33,9 @@ class MpBindPipeline(BaseEstimator):
 
     Input is one row per read with a column of sequences and a column that
     tells the rounds apart, as a DataFrame or a ``MoleculeLoader`` built with
-    ``tiling="samples"``. A ``MoleculeLoader`` from a FASTQ file holds the
-    reads already; trim the primers with ``PrimerTrimmer`` before, if the reads
-    still carry them.
+    ``tiling="samples"``. Reads that still carry their primers are trimmed by
+    the optional ``trimmer`` first; without one the reads must be trimmed
+    already.
 
     Output has one row per distinct aptamer of the last round, indexed by
     ``aptamer``, with the column ``score``. The scores are sorted by aptamer,
@@ -60,11 +62,21 @@ class MpBindPipeline(BaseEstimator):
         two rounds for the trend; without one, two rounds are enough.
     last_round : optional
         The round whose aptamers are scored. Defaults to the last round.
+    trimmer : BaseTransform or None, default=None
+        Transformer applied to the column of sequences before the motifs are
+        counted, typically :class:`~pyaptamer.transformations.transform.
+        PrimerTrimmer`. If None, the reads are used as they are and must be
+        trimmed already. Reads the trimmer drops, for example with
+        ``on_unmatched="drop"``, are left out of the counts.
 
     Attributes
     ----------
     pipeline_ : AptamerScores
         The fitted scorer behind the results.
+    trimmer_ : BaseTransform or None
+        The fitted copy of ``trimmer``, or None.
+    sequence_col_ : str
+        The column of sequences in the input of the last fit.
     scores_ : pd.DataFrame
         The table that ``transform`` returns.
 
@@ -104,12 +116,14 @@ class MpBindPipeline(BaseEstimator):
         group_col="round",
         control_round=None,
         last_round=None,
+        trimmer=None,
     ):
         self.motif_length = motif_length
         self.reads = reads
         self.group_col = group_col
         self.control_round = control_round
         self.last_round = last_round
+        self.trimmer = trimmer
         super().__init__()
 
     def _build_pipeline(self):
@@ -145,9 +159,34 @@ class MpBindPipeline(BaseEstimator):
             The fitted pipeline.
         """
         self.pipeline_ = self._build_pipeline()
-        self.pipeline_.fit(X)
+        self.trimmer_ = self._fit_trimmer(X)
+        self.pipeline_.fit(self._trimmed(X))
         self._is_fitted = True
         return self
+
+    def _fit_trimmer(self, X):
+        """Return a fitted copy of ``trimmer``, or None if there is none."""
+        if self.trimmer is None:
+            return None
+        X = check_X(X)
+        self.sequence_col_ = _sequence_column(X, self.group_col, type(self).__name__)
+        return clone(self.trimmer).fit(X[[self.sequence_col_]])
+
+    def _trimmed(self, X):
+        """Return X as a DataFrame, with the sequences trimmed if asked for.
+
+        Reads the trimmer drops, marked as missing or not returned at all, are
+        left out, together with their round.
+        """
+        X = check_X(X)
+        if self.trimmer_ is None:
+            return X
+
+        column = _sequence_column(X, self.group_col, type(self).__name__)
+        trimmed = self.trimmer_.transform(X[[column]])[column]
+        trimmed = trimmed.reindex(X.index).astype(X[column].dtype)
+        kept = trimmed.notna()
+        return X.loc[kept].assign(**{column: trimmed[kept]})
 
     def transform(self, X):
         """Score the aptamers of the last round of X.
@@ -164,7 +203,7 @@ class MpBindPipeline(BaseEstimator):
             column ``score``.
         """
         self.check_is_fitted(method_name="transform")
-        return self.pipeline_.transform(X)
+        return self.pipeline_.transform(self._trimmed(X))
 
     def fit_transform(self, X, y=None):
         """Fit the pipeline and score the aptamers of the last round of X.

@@ -9,7 +9,21 @@ from skbase._exceptions import NotFittedError
 from pyaptamer.data import MoleculeLoader
 from pyaptamer.mpbind import AptamerScores, MotifScores, MpBindPipeline
 from pyaptamer.transformations.encode import MotifCounts
-from pyaptamer.transformations.transform import SequenceCounts
+from pyaptamer.transformations.transform import PrimerTrimmer, SequenceCounts
+
+START_PRIMER = "AAA"
+END_PRIMER = "TTT"
+VARIABLE_LENGTH = 4
+
+
+def _trimmer(on_unmatched="drop"):
+    """A PrimerTrimmer for 3 nt primer, 4 nt variable region, 3 nt primer."""
+    return PrimerTrimmer(
+        start_primer=START_PRIMER,
+        end_primer=END_PRIMER,
+        variable_length=VARIABLE_LENGTH,
+        on_unmatched=on_unmatched,
+    )
 
 
 def _reads():
@@ -20,6 +34,22 @@ def _reads():
             "round": [0, 1, 1, 2, 2],
         }
     )
+
+
+def _reads_with_primers(unmatched=0):
+    """The same reads, with the primers around the variable region."""
+    reads = _reads()
+    reads["seq"] = START_PRIMER + reads["seq"] + END_PRIMER
+    if not unmatched:
+        return reads
+    extra = pd.DataFrame(
+        {
+            "seq": ["CCCCCCCCCC"] * unmatched,
+            "round": [2] * unmatched,
+        }
+    )
+    both = pd.concat([reads, extra], ignore_index=True)
+    return both.astype(reads.dtypes.to_dict())
 
 
 def _scorer(motif_length=2, **kwargs):
@@ -138,3 +168,44 @@ def test_test_params_fit():
         scores = MpBindPipeline(**params).fit_transform(_reads())
 
         assert not scores.isna().any().any()
+
+
+def test_trimmer_strips_the_primers_first():
+    """A trimmer turns reads with primers into the same scores as trimmed reads."""
+    pipeline = MpBindPipeline(motif_length=2, trimmer=_trimmer())
+
+    pd.testing.assert_frame_equal(
+        pipeline.fit_transform(_reads_with_primers()),
+        MpBindPipeline(motif_length=2).fit_transform(_reads()),
+    )
+
+
+def test_trimmer_drops_reads_and_their_rounds():
+    """Reads the trimmer drops do not count, and neither do their rounds."""
+    pipeline = MpBindPipeline(motif_length=2, trimmer=_trimmer())
+
+    pd.testing.assert_frame_equal(
+        pipeline.fit_transform(_reads_with_primers(unmatched=3)),
+        MpBindPipeline(motif_length=2).fit_transform(_reads()),
+    )
+
+
+def test_trimmer_is_fitted_and_kept():
+    """trimmer_ is a fitted copy of trimmer, the parameter stays untouched."""
+    trimmer = _trimmer()
+    pipeline = MpBindPipeline(motif_length=2, trimmer=trimmer)
+    pipeline.fit(_reads_with_primers())
+
+    assert pipeline.trimmer_ is not trimmer
+    assert pipeline.trimmer_.start_primer == trimmer.start_primer
+    assert pipeline.sequence_col_ == "seq"
+
+
+def test_without_trimmer_the_reads_are_used_as_they_are():
+    """trimmer=None leaves the reads alone, so the primers stay in the motifs."""
+    pipeline = MpBindPipeline(motif_length=2)
+    scores = pipeline.fit_transform(_reads_with_primers())
+    trimmed = MpBindPipeline(motif_length=2).fit_transform(_reads())
+
+    assert pipeline.trimmer_ is None
+    assert not scores.equals(trimmed)

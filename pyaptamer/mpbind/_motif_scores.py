@@ -11,6 +11,41 @@ from pyaptamer.transformations.base import BaseTransform
 from pyaptamer.transformations.compose import ApplyToGroups
 
 
+def _sequence_column(X, group_col, owner):
+    """Return the name of the one column of sequences in X.
+
+    Parameters
+    ----------
+    X : pd.DataFrame
+        Input with the sequences and ``group_col``.
+    group_col : str
+        The column that tells the rounds apart.
+    owner : str
+        Name of the caller, used in the error message.
+
+    Raises
+    ------
+    ValueError
+        If ``group_col`` is not a column of X, or if X has columns other than
+        the group column and the one column of sequences.
+    """
+    if group_col not in X.columns:
+        raise ValueError(
+            f"group_col {group_col!r} is not a column of X. X has "
+            f"columns {list(X.columns)}."
+        )
+
+    others = [col for col in X.columns if col != group_col]
+    if len(others) != 1:
+        raise ValueError(
+            f"{owner} expects one column of sequences and "
+            f"the column {group_col!r}, but X has the columns "
+            f"{others} besides {group_col!r}. Select the columns "
+            "before, for example X[['seq', 'round']]."
+        )
+    return others[0]
+
+
 class MotifScores(BaseTransform):
     """Score every motif of a SELEX experiment from motif and read counts.
 
@@ -202,21 +237,7 @@ class MotifScores(BaseTransform):
             If ``group_col`` is not a column of X, or if X has columns other
             than the group column and the one column of sequences.
         """
-        if self.group_col not in X.columns:
-            raise ValueError(
-                f"group_col {self.group_col!r} is not a column of X. X has "
-                f"columns {list(X.columns)}."
-            )
-
-        others = [col for col in X.columns if col != self.group_col]
-        if len(others) != 1:
-            raise ValueError(
-                f"{type(self).__name__} expects one column of sequences and "
-                f"the column {self.group_col!r}, but X has the columns "
-                f"{others} besides {self.group_col!r}. Select the columns "
-                "before, for example X[['seq', 'round']]."
-            )
-        return others[0]
+        return _sequence_column(X, self.group_col, type(self).__name__)
 
     def _rounds(self, X):
         """Return the rounds of X in order.
