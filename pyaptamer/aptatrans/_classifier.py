@@ -338,7 +338,7 @@ class AptaTransClassifier(ClassifierMixin, BaseEstimator):
         ndarray of shape (n_samples, 2)
             Probability of ``classes_[0]`` and ``classes_[1]``.
         """
-        p_positive = self._forward(X)[:, 0].astype(np.float64)
+        p_positive = self._forward(X)[:, 0]
         return np.column_stack([1 - p_positive, p_positive])
 
     def predict(self, X):
