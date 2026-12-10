@@ -25,6 +25,7 @@ This page documents the public API.
 
    DNAToRNA
    PrimerTrimmer
+   SequenceCounts
 ```
 
 ## Compose
@@ -182,6 +183,7 @@ Scoring functions that connect a model to the search.
    GreedyEncoder
    KMerFrequencies
    KMerIndexEncoder
+   MotifCounts
    PSeAAC
    SequenceIndexEncoder
    SequenceOneHotEncoder
