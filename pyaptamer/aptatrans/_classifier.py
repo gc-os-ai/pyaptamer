@@ -315,6 +315,10 @@ class AptaTransClassifier(ClassifierMixin, BaseEstimator):
         check_is_fitted(self)
         X = validate_data(self, X, reset=False)
         x_apta, x_prot = self._to_tensors(X)
+        n_rows = len(x_apta)
+        n_fill = -n_rows % self.batch_size
+        x_apta = torch.cat([x_apta, x_apta[-1:].expand(n_fill, -1)])
+        x_prot = torch.cat([x_prot, x_prot[-1:].expand(n_fill, -1)])
         self.model_.eval()
         forward = self.model_.forward_imap if imap else self.model_
         device = next(self.model_.parameters()).device
@@ -323,7 +327,7 @@ class AptaTransClassifier(ClassifierMixin, BaseEstimator):
             out = [
                 forward(apta.to(device), prot.to(device)).cpu() for apta, prot in loader
             ]
-        return torch.cat(out).numpy()
+        return torch.cat(out)[:n_rows].numpy()
 
     def predict_proba(self, X):
         """Predict class probabilities.
@@ -338,7 +342,7 @@ class AptaTransClassifier(ClassifierMixin, BaseEstimator):
         ndarray of shape (n_samples, 2)
             Probability of ``classes_[0]`` and ``classes_[1]``.
         """
-        p_positive = self._forward(X)[:, 0]
+        p_positive = self._forward(X)[:, 0].astype(np.float64)
         return np.column_stack([1 - p_positive, p_positive])
 
     def predict(self, X):
