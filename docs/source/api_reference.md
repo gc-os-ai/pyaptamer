@@ -118,8 +118,8 @@ This page documents the public API.
    :toctree: generated
    :nosignatures:
 
-   AptaDiff
    AptaDiffGenerator
+   AptaDiffModel
    AptaDiffLightning
    AptaDiffDiffusion
    AptaDiffDenoiser
