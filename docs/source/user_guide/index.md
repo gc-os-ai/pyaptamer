@@ -13,6 +13,7 @@ aptatrans
 deepaptamer
 aptadiff
 mcts
+mpbind
 benchmarking
 ```
 

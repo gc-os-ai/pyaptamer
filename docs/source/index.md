@@ -40,8 +40,8 @@ pipe.predict(X_new)
 The {doc}`user guide <user_guide/index>` has one page per tool. The
 notebooks in
 [examples](https://github.com/gc-os-ai/pyaptamer/tree/main/examples)
-walk through AptaNet, AptaMCTS, AptaTrans, AptaDiff and benchmarking end
-to end.
+walk through AptaNet, AptaMCTS, AptaTrans, AptaDiff, MPBind and benchmarking
+end to end.
 
 ## Algorithms
 
@@ -68,6 +68,9 @@ to end.
 * - {doc}`MCTS <user_guide/mcts>`
   - Search for a high-scoring sequence with Monte Carlo tree search, given a
     scoring experiment.
+* - {doc}`MPBind <user_guide/mpbind>`
+  - Score the motifs and aptamers of a SELEX run from the enrichment in the
+    last round and over the selection.
 :::
 
 ## Data and features
