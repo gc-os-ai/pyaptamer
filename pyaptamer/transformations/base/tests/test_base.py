@@ -56,6 +56,25 @@ class _SequenceFrameScenario:
         }
 
 
+class _GroupedReadsScenario:
+    """Three rounds of reads in one table, for transformers that work per group."""
+
+    def is_applicable(self, cls):
+        return cls.get_class_tag("capability:grouping", False)
+
+    @property
+    def args(self):
+        reads = [
+            "AAACGTACGTTGCAAGCTTGCAGTACGATCGATCGTATTT",
+            "AAAGACCGGTAACGTTACGGATCCATGCATGCAAGTCTTT",
+            "AAACGTACGTTGCAAGCTTGCAGTACGATCGATCGTATTT",
+        ]
+        return {
+            "fit": {"X": pd.DataFrame({"seq": reads, "round": [0, 1, 3]})},
+            "transform": {"X": pd.DataFrame({"seq": reads, "round": [3, 0, 1]})},
+        }
+
+
 class _MoleculePairsScenario:
     """A MoleculeLoader of (aptamer, protein) pairs, for multivariate transformers."""
 
@@ -77,7 +96,11 @@ class _MoleculePairsScenario:
 
 def _scenarios():
     """All scenarios the tests can use."""
-    return [_SequenceFrameScenario(), _MoleculePairsScenario()]
+    return [
+        _SequenceFrameScenario(),
+        _GroupedReadsScenario(),
+        _MoleculePairsScenario(),
+    ]
 
 
 def _scenario_for(obj):
@@ -106,6 +129,7 @@ class PackageConfig:
         "maintainers",
         "capability:y",
         "capability:multivariate",
+        "capability:grouping",
         "property:fit_is_empty",
         "property:elementwise",
         "property:replaces_index",
