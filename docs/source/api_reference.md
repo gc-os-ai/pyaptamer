@@ -153,6 +153,20 @@ This page documents the public API.
    MCTS
 ```
 
+## MPBind
+
+```{eval-rst}
+.. currentmodule:: pyaptamer.mpbind
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   MpBindPipeline
+   MotifScores
+   AptamerScores
+```
+
 ## Experiments
 
 Scoring functions that connect a model to the search.
