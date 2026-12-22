@@ -43,13 +43,20 @@ class _RowCounter(BaseTransform):
 class _SequenceFrameScenario:
     """A single column of sequence strings, for univariate transformers."""
 
+    def __init__(
+        self,
+        first="AAACGTACGTTGCAAGCTTGCAGTACGATCGATCGTATTT",
+        second="AAAGACCGGTAACGTTACGGATCCATGCATGCAAGTCTTT",
+    ):
+        self.first = first
+        self.second = second
+
     def is_applicable(self, cls):
         return not cls.get_class_tag("capability:multivariate", False)
 
     @property
     def args(self):
-        first = "AAACGTACGTTGCAAGCTTGCAGTACGATCGATCGTATTT"
-        second = "AAAGACCGGTAACGTTACGGATCCATGCATGCAAGTCTTT"
+        first, second = self.first, self.second
         return {
             "fit": {"X": pd.DataFrame({"seq": [first, second]})},
             "transform": {"X": pd.DataFrame({"seq": [second, first]})},
@@ -80,9 +87,34 @@ def _scenarios():
     return [_SequenceFrameScenario(), _MoleculePairsScenario()]
 
 
+def _letters(obj):
+    """The set of letters obj was set up to read, empty if it has no setting."""
+    for name in ("alphabet", "vocab", "words"):
+        value = getattr(obj, name, None)
+        if value is not None:
+            return set("".join(value))
+    return set()
+
+
 def _scenario_for(obj):
-    """The first scenario that fits obj's class; test_scenario_applies checks one exists."""  # noqa: E501
-    return next(s for s in _scenarios() if s.is_applicable(type(obj)))
+    """Input data for obj: molecule pairs, protein, RNA or DNA."""
+    if type(obj).get_class_tag("capability:multivariate", False):
+        return _MoleculePairsScenario()
+
+    if type(obj).__name__ in ("PSeAAC", "ConjointTriad"):
+        return _SequenceFrameScenario(
+            "ACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRSTVWY",
+            "YWVTSRQPNMLKIHGFEDCAYWVTSRQPNMLKIHGFEDCA",
+        )
+
+    letters = _letters(obj)
+    if "U" in letters and "T" not in letters:
+        return _SequenceFrameScenario(
+            "AAACGUACGUUGCAAGCUUGCAGUACGAUCGAUCGUAUUU",
+            "AAAGACCGGUAACGUUACGGAUCCAUGCAUGCAAGUCUUU",
+        )
+
+    return _SequenceFrameScenario()
 
 
 def _with_extra_columns(X):
