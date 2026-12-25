@@ -19,9 +19,9 @@ dependencies = [
     "numpy>=2.2.6",
     "pandas>=2.3.3",
     "scikit-base",
-    "torch>=2.14.1,<2.16",
+    "torch>=2.14.1,<2.17",
     "scikit-learn>=1.7.2",
-    "skorch",
+    "skorch>=1.2.0",
     "imblearn",
     "requests",
 ]
