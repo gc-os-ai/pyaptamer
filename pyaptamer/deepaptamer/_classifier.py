@@ -100,6 +100,7 @@ class DeepAptamerClassifier(ClassifierMixin, BaseEstimator):
             batch_size=self.batch_size,
             train_split=None,
             device="cuda" if torch.cuda.is_available() else "cpu",
+            torch_load_kwargs={"weights_only": False},
             verbose=self.verbose,
         )
 
