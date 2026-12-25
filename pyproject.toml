@@ -7,7 +7,7 @@ name = "pyaptamer"
 version = "0.1.0a1"
 description = "Python library for aptamer simulation"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11,<3.16"
 authors = [
     {name="German Center for Open Source AI", email="info@gcos.ai"}
 ]
