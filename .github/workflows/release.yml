@@ -16,7 +16,7 @@ jobs:
       - name: python environment step
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       - name: check version
         shell: bash
@@ -48,7 +48,7 @@ jobs:
       - name: python environment step
         uses: actions/setup-python@v7
         with:
-          python-version: "3.11"
+          python-version: "3.14"
 
       - name: install build tools
         run: |
