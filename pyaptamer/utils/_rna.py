@@ -199,7 +199,7 @@ def encode_rna(
         or padded to this length.
     word_max_len : int, optional, default=3
         Maximum length of amino acid patterns to consider during tokenization.
-    return_type : str, optional, default="tensor"
+    return_type : {"tensor", "numpy"}, optional, default="tensor"
         The type of the returned encoded sequences.
 
         * "tensor": returns a PyTorch Tensor
@@ -207,7 +207,7 @@ def encode_rna(
 
     Returns
     -------
-    Tensor
+    torch.Tensor or numpy.ndarray
         Encoded sequences with shape (n_sequences, `max_len`).
 
     Examples
@@ -217,6 +217,9 @@ def encode_rna(
     >>> print(encode_rna("ACD", words, max_len=5))
     tensor([[4, 3, 0, 0, 0]])
     """
+    if return_type not in ("tensor", "numpy"):
+        raise ValueError("`return_type` must be either 'tensor' or 'numpy'")
+
     # handle single protein input
     if isinstance(sequences, str):
         sequences = [sequences]
