@@ -33,6 +33,7 @@ class BaseTransform(BaseEstimator):
         "property:elementwise": False,
         "property:replaces_index": False,
         "capability:multivariate": False,
+        "capability:grouping": False,
     }
 
     def __init__(self):
