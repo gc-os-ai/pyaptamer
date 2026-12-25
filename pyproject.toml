@@ -20,7 +20,7 @@ dependencies = [
     "pandas>=2.3.3",
     "scikit-base",
     "torch>=2.14.1,<2.16",
-    "scikit-learn>=1.9.1",
+    "scikit-learn>=1.7.2,<1.10.0",
     "skorch",
     "imblearn",
     "requests",
