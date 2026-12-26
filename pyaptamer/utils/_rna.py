@@ -221,7 +221,7 @@ def encode_rna(
         raise ValueError(
             "Error in encode_rna, "
             "`return_type` must be either 'tensor' or 'numpy', "
-            f"but found {r!return_type}"
+            f"but found '{return_type}'"
         )
 
     # handle single protein input
