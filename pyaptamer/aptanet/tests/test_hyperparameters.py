@@ -63,7 +63,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
         optimizer=optimizer,
         random_state=42
     )
-    pipeline = clf.pipeline_
+    pipeline = clf2.pipeline_
     est = pipeline.named_steps["est"]
     # Check selector parameters
     assert est.n_estimators == n_estimators
