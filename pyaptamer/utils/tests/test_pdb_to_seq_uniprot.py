@@ -65,7 +65,9 @@ def test_pdb_to_seq_uniprot_returns_dataframe(mock_get):
 @patch("pyaptamer.utils._pdb_to_seq_uniprot.requests.get")
 def test_pdb_to_seq_uniprot_invalid_return_type_no_network(mock_get):
     """Invalid return_type should fail before any HTTP request."""
-    with pytest.raises(ValueError, match="`return_type` must be either 'list' or 'pd.df'"):
+    with pytest.raises(
+        ValueError, match="`return_type` must be either 'list' or 'pd.df'"
+    ):
         pdb_to_seq_uniprot("1a3n", return_type="invalid")
 
     mock_get.assert_not_called()
