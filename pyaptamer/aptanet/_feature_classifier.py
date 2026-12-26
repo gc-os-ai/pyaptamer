@@ -153,7 +153,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
             optimizer__alpha=self.alpha,
             optimizer__eps=self.eps,
             optimizer__weight_decay=self.weight_decay,
-            device="cuda" if torch.cuda.is_available() else "cpu",
+            device=device,
             torch_load_kwargs={"weights_only": False},
             verbose=self.verbose,
         )
@@ -377,7 +377,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
             optimizer__alpha=self.alpha,
             optimizer__eps=self.eps,
             optimizer__weight_decay=self.weight_decay,
-            device="cuda" if torch.cuda.is_available() else "cpu",
+            device=device,
             torch_load_kwargs={"weights_only": False},
             verbose=self.verbose,
         )
