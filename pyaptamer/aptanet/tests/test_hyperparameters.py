@@ -63,6 +63,10 @@ def test_aptanet_classifier_hyperparameter_propagation():
         optimizer=optimizer,
         random_state=42,
     )
+
+    # Fit the classifier to build the internal pipeline
+    clf2.fit(X, y)
+
     pipeline = clf2.pipeline_
     est = pipeline.named_steps["est"]
     # Check selector parameters
