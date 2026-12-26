@@ -6,11 +6,39 @@ build-backend = "setuptools.build_meta"
 name = "pyaptamer"
 version = "0.1.0a1"
 description = "Python library for aptamer simulation"
-readme = "README.md"
-requires-python = ">=3.11,<3.16"
 authors = [
     {name="German Center for Open Source AI", email="info@gcos.ai"}
 ]
+maintainers = [
+    {name="German Center for Open Source AI", email="info@gcos.ai"}
+]
+readme = "README.md"
+keywords = [
+    "data-science",
+    "machine-learning",
+    "artificial-intelligence",
+    "scikit-learn",
+    "biotech",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python",
+    "Topic :: Software Development",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX",
+    "Operating System :: Unix",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+requires-python = ">=3.11,<3.16"
 
 dependencies = [
     "biopython>=1.89",
