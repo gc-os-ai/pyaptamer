@@ -138,7 +138,7 @@ class Benchmarking:
             base = estimator.__class__.__name__
             name_counts[base] = name_counts.get(base, 0) + 1
 
-        X_inner, y_inner = self._coerce_X_y(X, y)
+        X_inner, y_inner = self._coerce_x_y(X, y)
 
         name_indices = {}
         for estimator in self.estimators:
@@ -172,7 +172,7 @@ class Benchmarking:
         self.results = self._to_df(results)
         return self.results
 
-    def _coerce_X_y(X, y):
+    def _coerce_x_y(self, X, y):
         """Coerce X and y to internally supported types."""
         if isinstance(X, list):
             X = pd.DataFrame(X)
