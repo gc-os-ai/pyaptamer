@@ -54,7 +54,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
     assert net.optimizer__eps == 1e-08
 
     clf2 = AptaNetClassifier(
-        classifier=RandomForestClassifier(
+        estimator=RandomForestClassifier(
             n_estimators=n_estimators,
             max_depth=max_depth,
         ),
