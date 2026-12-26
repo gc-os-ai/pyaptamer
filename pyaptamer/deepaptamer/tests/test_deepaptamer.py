@@ -1,5 +1,7 @@
 __author__ = ["satvshr", "geetu040"]
 
+import pickle
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -130,6 +132,17 @@ def test_classifier_fit_predict():
     assert np.allclose(proba.sum(axis=1), 1, atol=1e-5)
     assert preds.shape == (40,)
     assert set(preds).issubset({"no", "yes"})
+
+
+def test_classifier_pickle_roundtrip():
+    """A fitted classifier remains usable after a pickle round trip."""
+    X = _make_features(20)
+    y = np.array([0, 1] * 10)
+    clf = DeepAptamerClassifier(max_epochs=1, random_state=0).fit(X, y)
+
+    restored = pickle.loads(pickle.dumps(clf))
+
+    np.testing.assert_allclose(restored.predict_proba(X), clf.predict_proba(X))
 
 
 def test_classifier_rejects_multiclass():
