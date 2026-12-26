@@ -23,6 +23,8 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     to filter input features, then trains a skorch-wrapped multi-layer
     perceptron (`AptaNetMLP`) with BCE-with-logits loss. [1]_
 
+    Equivalent to ``Pipeline`` of ``SelectFromModel(selector)`` and ``classifier``.
+
     This classifier builds an internal sklearn `Pipeline` and delegates `fit`,
     `predict`, and other methods to it, while exposing convenient knobs for both
     the selector and the neural network.
@@ -31,6 +33,37 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
 
     Parameters
     ----------
+    selector : sklearn regressor instance or None, default=None
+        Estimator used for feature selection in ``SelectFromModel`` step. When
+        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
+        ``max_depth=9``, and ``random_state=self.random_state`` is used.
+        To change these parameters of the ``RandomForestRegressor``, pass a
+        ``RandomForestRegressor`` instance with different parameters.
+
+        The ``threshold`` parameter of ``SelectFromModel`` can be configured
+        directly via the ``threshold`` parameter of this class.        
+
+    estimator : sklearn classifier instance or None, default=None
+        Estimator used for the classification step in the pipeline.
+        Default (None) is a ``NeuralNetBinaryClassifier`` instance using
+        ``module=AptaNetMLP``.
+        For convenience, nested parameters of this classifier can be directly
+        configured through this class:
+
+        * Parameters of ``AptaNetMLP`` can be directly set via ``input_dim``,
+          ``hidden_dim``, ``n_hidden`` and ``dropout``.
+        * ``optimizer`` parameters can be directly set via ``alpha``, ``eps``,
+          and ``weight_decay``.
+        * Remaining parameters ``criterion``, ``max_epochs``, ``lr``, ``verbose``
+          are parameters of ``NeuralNetBinaryClassifier``
+    
+        If ``estimator`` is not ``NeuralNetBinaryClassifier`` but an ``sklearn``
+        classifier instance, the remaining parameters of this class are ignored;
+        classifier parameters should be set directly, in the classifier.
+
+    threshold : str or float, default="mean"
+        Threshold passed to ``SelectFromModel`` (e.g. ``"mean"`` or a float).
+
     input_dim : int or None, default=None
         Size of the input layer in the neural net. If `None`, it is inferred
         from the feature matrix shape by the underlying module.
@@ -58,17 +91,9 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
         Device string passed to skorch (e.g. ``"cpu"``, ``"cuda"``,
         ``"cuda:1"``). When ``None``, the device is selected automatically:
         ``"cuda"`` if a GPU is available, otherwise ``"cpu"``.
-    estimator : sklearn estimator or None, default=None
-        Estimator used for feature selection via ``SelectFromModel``. When
-        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
-        ``max_depth=9``, and ``random_state=self.random_state`` is used.
-        To change these parameters of the ``RandomForestRegressor``, pass a
-        ``RandomForestRegressor`` instance with different parameters.
     random_state : int or None, default=None
         Random seed for reproducibility. When set, both NumPy and Torch seeds
         are fixed.
-    threshold : str or float, default="mean"
-        Threshold passed to ``SelectFromModel`` (e.g. ``"mean"`` or a float).
     verbose : int, default=0
         Verbosity level for the underlying skorch neural net.
 
@@ -83,6 +108,9 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
 
     def __init__(
         self,
+        selector=None,
+        estimator=None,
+        threshold="mean",
         input_dim=None,
         hidden_dim=128,
         n_hidden=7,
@@ -98,9 +126,10 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
         device=None,
         estimator=None,
         random_state=None,
-        threshold="mean",
         verbose=0,
     ):
+        self.selector = selector
+        self.estimator = estimator
         self.input_dim = input_dim
         self.hidden_dim = hidden_dim
         self.n_hidden = n_hidden
@@ -122,12 +151,16 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     def _build_pipeline(self):
         from skorch import NeuralNetBinaryClassifier
 
-        base_estimator = self.estimator or RandomForestRegressor(
-            n_estimators=300, max_depth=9, random_state=self.random_state,
-        )
-        selector = SelectFromModel(
-            estimator=clone(base_estimator), threshold=self.threshold
-        )
+        if self.selector is None:
+            base_estimator = RandomForestRegressor(
+                n_estimators=300, max_depth=9, random_state=self.random_state,
+            )
+        else:
+            base_estimator = clone(base_estimator)
+        selector = SelectFromModel(estimator=base_estimator, threshold=self.threshold)
+
+        if self.estimator is not None:
+            return Pipeline([("select", selector), ("est", clone(self.estimator))])
 
         optimizer = self.optimizer if self.optimizer is not None else optim.RMSprop
         device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -151,7 +184,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
             torch_load_kwargs={"weights_only": False},
             verbose=self.verbose,
         )
-        return Pipeline([("select", selector), ("net", net)])
+        return Pipeline([("select", selector), ("est", net)])
 
     def fit(self, X, y):
         """
@@ -255,6 +288,37 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
 
     Parameters
     ----------
+    selector : sklearn regressor instance or None, default=None
+        Estimator used for feature selection in ``SelectFromModel`` step. When
+        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
+        ``max_depth=9``, and ``random_state=self.random_state`` is used.
+        To change these parameters of the ``RandomForestRegressor``, pass a
+        ``RandomForestRegressor`` instance with different parameters.
+
+        The ``threshold`` parameter of ``SelectFromModel`` can be configured
+        directly via the ``threshold`` parameter of this class.        
+
+    estimator : sklearn regressor instance or None, default = None
+        Estimator used for the regression step in the pipeline.
+        Default (None) is a ``NeuralNetBinaryRegressor`` instance using
+        ``module=AptaNetMLP``.
+        For convenience, nested parameters of this regressor can be directly
+        configured through this class:
+
+        * Parameters of ``AptaNetMLP`` can be directly set via ``input_dim``,
+          ``hidden_dim``, ``n_hidden`` and ``dropout``.
+        * ``optimizer`` parameters can be directly set via ``alpha``, ``eps``,
+          and ``weight_decay``.
+        * Remaining parameters ``criterion``, ``max_epochs``, ``lr``, ``verbose``
+          are parameters of ``NeuralNetBinaryRegressor``
+    
+        If ``estimator`` is not ``NeuralNetBinaryRegressor`` but an ``sklearn``
+        regressor instance, the remaining parameters of this class are ignored;
+        regressor parameters should be set directly, in the regressor.
+
+    threshold : str or float, default="mean"
+        Threshold passed to ``SelectFromModel`` (e.g. ``"mean"`` or a float).
+
     input_dim : int or None, default=None
         Size of the input layer in the neural net. If `None`, it is inferred
         from the feature matrix shape by the underlying module.
@@ -288,25 +352,20 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         Device string passed to skorch (e.g. ``"cpu"``, ``"cuda"``,
         ``"cuda:1"``). When ``None``, the device is selected automatically:
         ``"cuda"`` if a GPU is available, otherwise ``"cpu"``.
-    estimator : sklearn estimator or None, default=None
-        Estimator used for feature selection via ``SelectFromModel``. When
-        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
-        ``max_depth=9``, and ``random_state=self.random_state`` is used.
-        To change these parameters of the ``RandomForestRegressor``, pass a
-        ``RandomForestRegressor`` instance with different parameters.
     random_state : int or None, default=None
         Random seed for reproducibility. When set, both NumPy and Torch seeds
         are fixed.
         Seed for the feature selector and for Torch during ``fit``. The global
         NumPy and Torch random states are left unchanged.
-    threshold : str or float, default="mean"
-        Threshold passed to ``SelectFromModel`` (e.g. ``"mean"`` or a float).
     verbose : int, default=0
         Verbosity level for the underlying skorch neural net.
     """
 
     def __init__(
         self,
+        selector=None,
+        estimator=None,
+        threshold="mean",
         input_dim=None,
         hidden_dim=128,
         n_hidden=7,
@@ -316,15 +375,14 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         alpha=0.9,
         eps=1e-08,
         weight_decay=0.0,
-        n_estimators=300,
-        max_depth=9,
         optimizer=None,
         device=None,
         estimator=None,
         random_state=None,
-        threshold="mean",
         verbose=0,
     ):
+        self.estimator = estimator
+        self.selector = selector
         self.input_dim = input_dim
         self.hidden_dim = hidden_dim
         self.n_hidden = n_hidden
@@ -344,12 +402,16 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
     def _build_pipeline(self):
         from skorch import NeuralNetRegressor
 
-        base_estimator = self.estimator or RandomForestRegressor(
-            n_estimators=300, max_depth=9, random_state=self.random_state,
-        )
-        selector = SelectFromModel(
-            estimator=clone(base_estimator), threshold=self.threshold
-        )
+        if self.selector is None:
+            base_estimator = RandomForestRegressor(
+                n_estimators=300, max_depth=9, random_state=self.random_state,
+            )
+        else:
+            base_estimator = clone(base_estimator)
+        selector = SelectFromModel(estimator=base_estimator, threshold=self.threshold)
+
+        if self.estimator is not None:
+            return Pipeline([("select", selector), ("est", clone(self.estimator))])
 
         optimizer = self.optimizer if self.optimizer is not None else optim.RMSprop
         device = self.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -374,7 +436,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
             verbose=self.verbose,
         )
 
-        return Pipeline([("select", selector), ("net", net)])
+        return Pipeline([("select", selector), ("est", net)])
 
     def fit(self, X, y):
         """
