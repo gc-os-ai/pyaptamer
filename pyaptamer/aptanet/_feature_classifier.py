@@ -52,12 +52,6 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     weight_decay : float, default=0.0
         L2 regularisation (weight decay) applied by the optimizer. Increasing
         this value helps prevent the neural network from overfitting.
-    n_estimators : int, default=300
-        Number of trees in the ``RandomForestClassifier`` used for feature
-        selection. Ignored when a custom ``estimator`` is provided.
-    max_depth : int or None, default=9
-        Maximum depth of each tree in the ``RandomForestClassifier`` used for
-        feature selection. Ignored when a custom ``estimator`` is provided.
     optimizer : torch.optim.Optimizer class, default=torch.optim.RMSprop
         PyTorch optimizer class to use for training the neural network.
     device : str or None, default=None
@@ -66,8 +60,10 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
         ``"cuda"`` if a GPU is available, otherwise ``"cpu"``.
     estimator : sklearn estimator or None, default=None
         Estimator used for feature selection via ``SelectFromModel``. When
-        ``None``, a ``RandomForestClassifier`` with ``n_estimators`` and
-        ``max_depth`` is used.
+        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
+        ``max_depth=9``, and ``random_state=self.random_state`` is used.
+        To change these parameters of the ``RandomForestRegressor``, pass a
+        ``RandomForestRegressor`` instance with different parameters.
     random_state : int or None, default=None
         Random seed for reproducibility. When set, both NumPy and Torch seeds
         are fixed.
@@ -126,10 +122,8 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     def _build_pipeline(self):
         from skorch import NeuralNetBinaryClassifier
 
-        base_estimator = self.estimator or RandomForestClassifier(
-            n_estimators=self.n_estimators,
-            max_depth=self.max_depth,
-            random_state=self.random_state,
+        base_estimator = self.estimator or RandomForestRegressor(
+            n_estimators=300, max_depth=9, random_state=self.random_state,
         )
         selector = SelectFromModel(
             estimator=clone(base_estimator), threshold=self.threshold
