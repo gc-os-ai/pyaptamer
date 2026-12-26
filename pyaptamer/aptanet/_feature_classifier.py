@@ -157,7 +157,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
                 random_state=self.random_state,
             )
         else:
-            base_estimator = clone(base_estimator)
+            base_estimator = clone(self.selector)
         selector = SelectFromModel(estimator=base_estimator, threshold=self.threshold)
 
         if self.estimator is not None:
@@ -409,7 +409,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
                 random_state=self.random_state,
             )
         else:
-            base_estimator = clone(base_estimator)
+            base_estimator = clone(self.selector)
         selector = SelectFromModel(estimator=base_estimator, threshold=self.threshold)
 
         if self.estimator is not None:
