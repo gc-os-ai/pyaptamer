@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyaptamer"
-version = "0.1.0a1"
+version = "0.1.0"
 description = "Python library for aptamer simulation"
 authors = [
     {name="German Center for Open Source AI", email="info@gcos.ai"}

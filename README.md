@@ -2,7 +2,7 @@
 
 ### AI for aptamer discovery
 
-*The python library for easy aptamer design.* **Sponsored by [ecoSPECS](https://ecospecs.de/en/).**
+*The python library for easy aptamer design.*
 
 ---
 
@@ -34,14 +34,10 @@ Full documentation, including the user guide and API reference, is at [pyaptamer
 
 ## ⚡ Installation
 
-### PyPI prerelease
+### PyPI install
 
 ```bash
-pip install --pre pyaptamer
-```
-
-```bash
-pip install pyaptamer==0.1.0a1
+pip install pyaptamer
 ```
 
 NOTE: pyaptamer is in early development. The API is unstable and may change between releases.
@@ -89,14 +85,11 @@ Contributions and participation are subject to the GC.OS Code of Conduct.
 
 #### Team
 
-The package is maintained in collaboration between [ecoSPECS](https://ecospecs.de/en/) and the [German Center for Open Source AI](https://gcos.ai/).
+The package is maintained by the [German Center for Open Source AI](https://gcos.ai/).
 
 * German Center for Open Source AI
     * Franz Kiraly ([@fkiraly](https://www.github.com/fkiraly))
-    * Siddharth ([@siddharth7113](https://www.github.com/siddharth7113)) - primary point of contact (package)
-* ecoSPECS
-    * Dennis Kubiczek ([@KubiczekD](https://www.github.com/KubiczekD)) - primary point of contact (domain/aptamers)
-    * Jakob Birke ([@jabirke](https://www.github.com/jabirke)) -  (domain/aptamers)
+    * Siddharth ([@siddharth7113](https://www.github.com/siddharth7113))
 * European Summer of Code contributors 2025
     * Matteo Pinna ([@nennomp](https://www.github.com/nennomp))
     * Satvik Mishra ([@satvshr](https://www.github.com/satvshr))
@@ -104,3 +97,5 @@ The package is maintained in collaboration between [ecoSPECS](https://ecospecs.d
 * European Summer of Code contributors 2026
     * Aditi Bindal ([@aditi-dsi](https://github.com/aditi-dsi))
     * Nour Majdoub ([@NoorMajdoub](https://github.com/NoorMajdoub))
+
+ESoC 2025 and 2026 for the package was sponsored by **[ecoSPECS](https://ecospecs.de/en/).**
