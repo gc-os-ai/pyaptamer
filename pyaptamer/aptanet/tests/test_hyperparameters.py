@@ -57,7 +57,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
         classifier=RandomForestClassifier(
             n_estimators=n_estimators,
             max_depth=max_depth,
-        )
+        ),
         lr=lr,
         weight_decay=weight_decay,
         optimizer=optimizer,

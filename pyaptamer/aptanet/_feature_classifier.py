@@ -124,7 +124,6 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
         max_depth=9,
         optimizer=None,
         device=None,
-        estimator=None,
         random_state=None,
         verbose=0,
     ):
@@ -377,7 +376,6 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         weight_decay=0.0,
         optimizer=None,
         device=None,
-        estimator=None,
         random_state=None,
         verbose=0,
     ):
