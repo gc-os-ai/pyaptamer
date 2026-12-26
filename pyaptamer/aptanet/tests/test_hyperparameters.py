@@ -43,7 +43,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
     # Check selector parameters
     assert selector.estimator.n_estimators == n_estimators
     assert selector.estimator.max_depth == max_depth
-    assert selector.estimator.random_state == 42
+    assert selector.estimator.random_state is None
 
     # Check skorch (net) parameters
     assert net.lr == lr
