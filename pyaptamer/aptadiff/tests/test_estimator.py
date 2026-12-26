@@ -159,9 +159,11 @@ class TestAptaDiffModelInputs:
                 id="width-not-multiple",
             ),
             pytest.param(
-                lambda y: y.reshape(len(y), NUM_CLASSES, SEQ_LEN)
-                .argmax(axis=1)
-                .astype(np.float32),
+                lambda y: (
+                    y.reshape(len(y), NUM_CLASSES, SEQ_LEN)
+                    .argmax(axis=1)
+                    .astype(np.float32)
+                ),
                 "one-hot",
                 id="raw-tokens",
             ),
