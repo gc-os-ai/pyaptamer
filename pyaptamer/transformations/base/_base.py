@@ -31,6 +31,7 @@ class BaseTransform(BaseEstimator):
         "output_type": "numeric",
         "property:fit_is_empty": False,
         "property:elementwise": False,
+        "property:replaces_index": False,
         "capability:multivariate": False,
     }
 
