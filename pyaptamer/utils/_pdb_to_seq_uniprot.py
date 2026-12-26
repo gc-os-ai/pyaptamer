@@ -27,7 +27,11 @@ def pdb_to_seq_uniprot(pdb_id, return_type="list", timeout=10):
         Depending on ``return_type``.
     """
     if return_type not in ("list", "pd.df"):
-        raise ValueError("`return_type` must be either 'list' or 'pd.df'")
+        raise ValueError(
+            "Error in pdb_to_seq_uniprot, "
+            "`return_type` must be either 'list' or 'pd.df', "
+            f"but found {r!return_type}"
+        )
 
     pdb_id = pdb_id.lower()
 

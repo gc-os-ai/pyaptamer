@@ -218,7 +218,11 @@ def encode_rna(
     tensor([[4, 3, 0, 0, 0]])
     """
     if return_type not in ("tensor", "numpy"):
-        raise ValueError("`return_type` must be either 'tensor' or 'numpy'")
+        raise ValueError(
+            "Error in encode_rna, "
+            "`return_type` must be either 'tensor' or 'numpy', "
+            f"but found {r!return_type}"
+        )
 
     # handle single protein input
     if isinstance(sequences, str):
