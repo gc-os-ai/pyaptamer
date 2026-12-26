@@ -1,6 +1,7 @@
 __author__ = ["siddharth7113"]
 
 import numpy as np
+import pandas as pd
 import pytest
 from sklearn.metrics import accuracy_score, mean_squared_error
 from sklearn.model_selection import PredefinedSplit
