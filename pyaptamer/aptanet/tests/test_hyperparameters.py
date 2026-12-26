@@ -1,8 +1,7 @@
 import numpy as np
-import pytest
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-import torch
 from torch import optim
+
 from pyaptamer.aptanet import AptaNetClassifier, AptaNetRegressor
 
 
