@@ -5,9 +5,10 @@ import torch
 from torch import optim
 from pyaptamer.aptanet import AptaNetClassifier, AptaNetRegressor
 
+
 def test_aptanet_classifier_hyperparameter_propagation():
     """
-    Integration test to ensure that exposed hyperparameters are correctly 
+    Integration test to ensure that exposed hyperparameters are correctly
     propagated to the underlying selector and skorch model in AptaNetClassifier.
     """
     # Custom hyperparameters
@@ -25,7 +26,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
         lr=lr,
         weight_decay=weight_decay,
         optimizer=optimizer,
-        random_state=42
+        random_state=42,
     )
 
     # Create dummy data
@@ -61,7 +62,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
         lr=lr,
         weight_decay=weight_decay,
         optimizer=optimizer,
-        random_state=42
+        random_state=42,
     )
     pipeline = clf2.pipeline_
     est = pipeline.named_steps["est"]
@@ -72,7 +73,7 @@ def test_aptanet_classifier_hyperparameter_propagation():
 
 def test_aptanet_regressor_hyperparameter_propagation():
     """
-    Integration test to ensure that exposed hyperparameters are correctly 
+    Integration test to ensure that exposed hyperparameters are correctly
     propagated to the underlying selector and skorch model in AptaNetRegressor.
     """
     # Custom hyperparameters
@@ -81,7 +82,7 @@ def test_aptanet_regressor_hyperparameter_propagation():
     lr = 0.0005
     weight_decay = 0.05
     optimizer = optim.RMSprop
-    
+
     reg = AptaNetRegressor(
         selector=RandomForestRegressor(
             n_estimators=n_estimators,
@@ -90,29 +91,30 @@ def test_aptanet_regressor_hyperparameter_propagation():
         lr=lr,
         weight_decay=weight_decay,
         optimizer=optimizer,
-        random_state=42
+        random_state=42,
     )
-    
+
     # Create dummy data
     X = np.random.rand(20, 10).astype(np.float32)
     y = np.random.rand(20).astype(np.float32)
-    
+
     # Fit the regressor to build the internal pipeline
     reg.fit(X, y)
-    
+
     # Access the internal pipeline
     pipeline = reg.pipeline_
     selector = pipeline.named_steps["select"]
     net = pipeline.named_steps["est"]
-    
+
     # Check selector parameters
     assert selector.estimator.n_estimators == n_estimators
     assert selector.estimator.max_depth == max_depth
-    
+
     # Check skorch (net) parameters
     assert net.lr == lr
     assert net.optimizer == optimizer
     assert net.optimizer__weight_decay == weight_decay
+
 
 def test_aptanet_hyperparameters_edge_cases():
     """
@@ -124,16 +126,16 @@ def test_aptanet_hyperparameters_edge_cases():
             max_depth=None,
             n_estimators=10,
         ),
-        random_state=42
+        random_state=42,
     )
-    
+
     # Create dummy data
     X = np.random.rand(20, 10).astype(np.float32)
     y = np.random.randint(0, 2, 20).astype(np.float32)
-    
+
     # Ensure fitting does not raise an exception with max_depth=None
     clf.fit(X, y)
-    
+
     # Verify the selector propagated None correctly
     pipeline = clf.pipeline_
     selector = pipeline.named_steps["select"]

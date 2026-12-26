@@ -41,7 +41,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
         ``RandomForestRegressor`` instance with different parameters.
 
         The ``threshold`` parameter of ``SelectFromModel`` can be configured
-        directly via the ``threshold`` parameter of this class.        
+        directly via the ``threshold`` parameter of this class.
 
     estimator : sklearn classifier instance or None, default=None
         Estimator used for the classification step in the pipeline.
@@ -56,7 +56,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
           and ``weight_decay``.
         * Remaining parameters ``criterion``, ``max_epochs``, ``lr``, ``verbose``
           are parameters of ``NeuralNetBinaryClassifier``
-    
+
         If ``estimator`` is not ``NeuralNetBinaryClassifier`` but an ``sklearn``
         classifier instance, the remaining parameters of this class are ignored;
         classifier parameters should be set directly, in the classifier.
@@ -152,7 +152,9 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
 
         if self.selector is None:
             base_estimator = RandomForestRegressor(
-                n_estimators=300, max_depth=9, random_state=self.random_state,
+                n_estimators=300,
+                max_depth=9,
+                random_state=self.random_state,
             )
         else:
             base_estimator = clone(base_estimator)
@@ -295,7 +297,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         ``RandomForestRegressor`` instance with different parameters.
 
         The ``threshold`` parameter of ``SelectFromModel`` can be configured
-        directly via the ``threshold`` parameter of this class.        
+        directly via the ``threshold`` parameter of this class.
 
     estimator : sklearn regressor instance or None, default = None
         Estimator used for the regression step in the pipeline.
@@ -310,7 +312,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
           and ``weight_decay``.
         * Remaining parameters ``criterion``, ``max_epochs``, ``lr``, ``verbose``
           are parameters of ``NeuralNetBinaryRegressor``
-    
+
         If ``estimator`` is not ``NeuralNetBinaryRegressor`` but an ``sklearn``
         regressor instance, the remaining parameters of this class are ignored;
         regressor parameters should be set directly, in the regressor.
@@ -402,7 +404,9 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
 
         if self.selector is None:
             base_estimator = RandomForestRegressor(
-                n_estimators=300, max_depth=9, random_state=self.random_state,
+                n_estimators=300,
+                max_depth=9,
+                random_state=self.random_state,
             )
         else:
             base_estimator = clone(base_estimator)
