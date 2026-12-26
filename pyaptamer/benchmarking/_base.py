@@ -126,6 +126,10 @@ class Benchmarking:
 
         """
         self.scorers_ = self._to_scorers(self.metrics)
+
+        X = self.X
+        y = self.y
+
         results = {}
 
         # pre-cout class names so samclass estimaters get unique keys
@@ -133,6 +137,8 @@ class Benchmarking:
         for estimator in self.estimators:
             base = estimator.__class__.__name__
             name_counts[base] = name_counts.get(base, 0) + 1
+
+        X_inner, y_inner = self._coerce_X_y(X, y)
 
         name_indices = {}
         for estimator in self.estimators:
@@ -146,8 +152,8 @@ class Benchmarking:
 
             cv_results = cross_validate(
                 estimator,
-                self.X,
-                self.y,
+                X_inner,
+                y_inner,
                 cv=self.cv,
                 scoring=self.scorers_,
                 return_train_score=True,
@@ -165,3 +171,11 @@ class Benchmarking:
 
         self.results = self._to_df(results)
         return self.results
+
+    def _coerce_X_y(X, y):
+        """Coerce X and y to internally supported types."""
+        if isinstance(X, list):
+            X = pd.DataFrame(X)
+        if isinstance(y, list):
+            y = pd.DataFrame(y)
+        return X, y
