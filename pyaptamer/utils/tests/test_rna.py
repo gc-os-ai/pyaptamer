@@ -281,3 +281,12 @@ def test_encode_rna(sequences, words, max_len, word_max_len, expected):
 
     # verify all values are non-negative
     assert (encoded >= 0).all()
+
+
+def test_encode_rna_invalid_return_type():
+    """Check that invalid return_type raises ValueError."""
+    words = {"A": 1, "C": 2, "G": 3}
+    with pytest.raises(
+        ValueError, match="`return_type` must be either 'tensor' or 'numpy'"
+    ):
+        encode_rna("ACG", words, max_len=3, return_type="nmupy")
