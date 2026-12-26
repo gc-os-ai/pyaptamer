@@ -296,8 +296,10 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         ``"cuda"`` if a GPU is available, otherwise ``"cpu"``.
     estimator : sklearn estimator or None, default=None
         Estimator used for feature selection via ``SelectFromModel``. When
-        ``None``, a ``RandomForestRegressor`` with ``n_estimators`` and
-        ``max_depth`` is used.
+        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
+        ``max_depth=9``, and ``random_state=self.random_state`` is used.
+        To change these parameters of the ``RandomForestRegressor``, pass a
+        ``RandomForestRegressor`` instance with different parameters.
     random_state : int or None, default=None
         Random seed for reproducibility. When set, both NumPy and Torch seeds
         are fixed.
@@ -338,8 +340,6 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         self.alpha = alpha
         self.eps = eps
         self.weight_decay = weight_decay
-        self.n_estimators = n_estimators
-        self.max_depth = max_depth
         self.optimizer = optimizer
         self.device = device
         self.estimator = estimator
@@ -351,9 +351,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         from skorch import NeuralNetRegressor
 
         base_estimator = self.estimator or RandomForestRegressor(
-            n_estimators=self.n_estimators,
-            max_depth=self.max_depth,
-            random_state=self.random_state,
+            n_estimators=300, max_depth=9, random_state=self.random_state,
         )
         selector = SelectFromModel(
             estimator=clone(base_estimator), threshold=self.threshold
