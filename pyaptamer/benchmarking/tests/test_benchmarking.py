@@ -29,6 +29,7 @@ def test_benchmarking_with_predefined_split_classification(aptamer_seq, protein_
     Test Benchmarking on a classification task using PredefinedSplit.
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
+    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
 
     clf = AptaNetPipeline()
@@ -40,7 +41,7 @@ def test_benchmarking_with_predefined_split_classification(aptamer_seq, protein_
     bench = Benchmarking(
         estimators=[clf],
         metrics=[accuracy_score],
-        X=X_raw,
+        X=X,
         y=y,
         cv=cv,
     )
@@ -58,6 +59,7 @@ def test_benchmarking_with_predefined_split_regression(aptamer_seq, protein_seq)
     Test Benchmarking on a regression task using PredefinedSplit.
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
+    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.linspace(0, 1, 40).astype(np.float32)
 
     reg = AptaNetPipeline(estimator=AptaNetRegressor())
@@ -69,7 +71,7 @@ def test_benchmarking_with_predefined_split_regression(aptamer_seq, protein_seq)
     bench = Benchmarking(
         estimators=[reg],
         metrics=[mean_squared_error],
-        X=X_raw,
+        X=X,
         y=y,
         cv=cv,
     )
@@ -87,6 +89,7 @@ def test_benchmarking_same_class_estimators_no_overwrite(aptamer_seq, protein_se
     not one. Regression test for silent result overwrite via class name key.
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
+    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
 
     test_fold = np.ones(len(y), dtype=int) * -1
@@ -96,7 +99,7 @@ def test_benchmarking_same_class_estimators_no_overwrite(aptamer_seq, protein_se
     bench = Benchmarking(
         estimators=[AptaNetPipeline(k=3), AptaNetPipeline(k=4)],
         metrics=[accuracy_score],
-        X=X_raw,
+        X=X,
         y=y,
         cv=cv,
     )
@@ -113,6 +116,7 @@ def test_benchmarking_single_estimator_name_unchanged(aptamer_seq, protein_seq):
     Check that a single estimator still uses the plain class name (no index suffix).
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
+    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
 
     test_fold = np.ones(len(y), dtype=int) * -1
@@ -122,7 +126,7 @@ def test_benchmarking_single_estimator_name_unchanged(aptamer_seq, protein_seq):
     bench = Benchmarking(
         estimators=[AptaNetPipeline(k=4)],
         metrics=[accuracy_score],
-        X=X_raw,
+        X=X,
         y=y,
         cv=cv,
     )
