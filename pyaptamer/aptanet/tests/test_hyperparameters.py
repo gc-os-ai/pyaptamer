@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from torch import optim
 
@@ -143,3 +144,16 @@ def test_aptanet_hyperparameters_edge_cases():
     pipeline = clf.pipeline_
     selector = pipeline.named_steps["select"]
     assert selector.estimator.max_depth is None
+
+
+@pytest.mark.parametrize("estimator_cls", [AptaNetClassifier, AptaNetRegressor])
+@pytest.mark.parametrize("optimizer", [optim.Adam, optim.AdamW, optim.SGD])
+def test_aptanet_non_default_optimizer(estimator_cls, optimizer):
+    """Test that fitting works with optimizers other than RMSprop."""
+    X = np.random.rand(20, 10).astype(np.float32)
+    y = np.array([0, 1] * 10, dtype=np.float32)
+
+    est = estimator_cls(optimizer=optimizer, max_epochs=1, random_state=42)
+    est.fit(X, y)
+
+    assert isinstance(est.pipeline_.named_steps["est"].optimizer_, optimizer)
