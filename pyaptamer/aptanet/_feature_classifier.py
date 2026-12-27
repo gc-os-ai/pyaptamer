@@ -1,6 +1,8 @@
 __author__ = ["nennomp", "satvshr"]
 __all__ = ["AptaNetClassifier", "AptaNetRegressor"]
 
+from inspect import signature
+
 import numpy as np
 import torch
 import torch.nn as nn
@@ -13,6 +15,16 @@ from sklearn.utils.validation import check_is_fitted, validate_data
 from torch import optim
 
 from pyaptamer.aptanet._aptanet_nn import AptaNetMLP
+
+
+def _optimizer_params(optimizer, alpha, eps):
+    """Return only the parameters that apply to the given optimizer class."""
+    params = {}
+    if issubclass(optimizer, optim.RMSprop):
+        params["optimizer__alpha"] = alpha
+    if "eps" in signature(optimizer).parameters:
+        params["optimizer__eps"] = eps
+    return params
 
 
 class AptaNetClassifier(ClassifierMixin, BaseEstimator):
@@ -178,8 +190,7 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
             max_epochs=self.max_epochs,
             lr=self.lr,
             optimizer=optimizer,
-            optimizer__alpha=self.alpha,
-            optimizer__eps=self.eps,
+            **_optimizer_params(optimizer, self.alpha, self.eps),
             optimizer__weight_decay=self.weight_decay,
             device=device,
             torch_load_kwargs={"weights_only": False},
@@ -430,8 +441,7 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
             max_epochs=self.max_epochs,
             lr=self.lr,
             optimizer=optimizer,
-            optimizer__alpha=self.alpha,
-            optimizer__eps=self.eps,
+            **_optimizer_params(optimizer, self.alpha, self.eps),
             optimizer__weight_decay=self.weight_decay,
             device=device,
             torch_load_kwargs={"weights_only": False},
