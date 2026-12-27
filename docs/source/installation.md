@@ -1,6 +1,6 @@
 # Installation
 
-`pyaptamer` requires Python 3.10 or newer.
+`pyaptamer` requires Python 3.11 or newer.
 
 ## From PyPI
 
