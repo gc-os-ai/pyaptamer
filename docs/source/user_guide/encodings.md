@@ -113,7 +113,9 @@ alphabet the columns are `A, C, G, T, AA, AC, AG, AT, CA, ...`.
 import pandas as pd
 from pyaptamer.transformations.encode import KMerFrequencies
 
-X = pd.DataFrame({"aptamer": ["AGCTTAGCGTACAGCTTAAAAGGGTTTCCCC", "GGGTTTCCCCTGCCCGCGTAC"]})
+X = pd.DataFrame(
+    {"aptamer": ["AGCTTAGCGTACAGCTTAAAAGGGTTTCCCC", "GGGTTTCCCCTGCCCGCGTAC"]}
+)
 
 KMerFrequencies(k=1).fit_transform(X)
 ```
