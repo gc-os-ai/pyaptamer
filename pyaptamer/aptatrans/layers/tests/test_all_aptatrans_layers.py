@@ -142,6 +142,35 @@ def test_positional_encoding(d_model, dropout, max_len, x):
         assert not torch.allclose(out, x)
 
 
+@pytest.mark.parametrize("max_len, seq_len", [(8, 9), (16, 32), (512, 513)])
+def test_positional_encoding_input_too_long(max_len, seq_len):
+    """Check PositionalEncoding() rejects inputs longer than `max_len`.
+
+    The check must raise `ValueError` rather than `AssertionError`, since `assert`
+    statements are stripped when Python runs with the `-O` flag, which would remove
+    the guard entirely. See #353.
+    """
+    d_model = 16
+    pe = PositionalEncoding(d_model=d_model, dropout=0.0, max_len=max_len)
+    x = torch.randn(2, seq_len, d_model)
+
+    with pytest.raises(
+        ValueError,
+        match=f"Input sequence length {seq_len} exceeds maximum length {max_len}.",
+    ):
+        pe(x)
+
+
+def test_positional_encoding_max_len_boundary():
+    """Check an input of exactly `max_len` positions is accepted."""
+    d_model, max_len = 16, 8
+    pe = PositionalEncoding(d_model=d_model, dropout=0.0, max_len=max_len)
+    x = torch.randn(2, max_len, d_model)
+
+    out = pe(x)
+    assert out.shape == x.shape
+
+
 @pytest.mark.parametrize(
     "d_model, d_out_mt, d_out_ss, x_mt, x_ss",
     [
