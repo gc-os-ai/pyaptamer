@@ -1,7 +1,6 @@
 __author__ = ["siddharth7113"]
 
 import numpy as np
-import pandas as pd
 import pytest
 from sklearn.metrics import accuracy_score, mean_squared_error
 from sklearn.model_selection import PredefinedSplit
@@ -30,7 +29,6 @@ def test_benchmarking_with_predefined_split_classification(aptamer_seq, protein_
     Test Benchmarking on a classification task using PredefinedSplit.
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
-    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
 
     clf = AptaNetPipeline()
@@ -57,7 +55,6 @@ def test_benchmarking_with_predefined_split_regression(aptamer_seq, protein_seq)
     Test Benchmarking on a regression task using PredefinedSplit.
     """
     X_raw = [(aptamer_seq, protein_seq) for _ in range(40)]
-    X = pd.DataFrame(X_raw, columns=["aptamer", "protein"])
     y = np.linspace(0, 1, 40).astype(np.float32)
 
     reg = AptaNetPipeline(estimator=AptaNetRegressor())

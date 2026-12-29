@@ -65,7 +65,7 @@ class Benchmarking:
     """
 
     def __init__(self, estimators, metrics):
-        # Handle estimators: can be list of estimators or list of (name, estimator) tuples
+        # Handle estimators: can be estimators or (name, estimator) tuples
         if not isinstance(estimators, list):
             estimators = [estimators]
         
@@ -89,8 +89,6 @@ class Benchmarking:
 
     def _to_scorers(self, metrics):
         """Convert metric callables or strings to a dict of scorers."""
-        from sklearn.metrics import get_scorer
-        
         scorers = {}
         for metric in metrics:
             if isinstance(metric, str):
@@ -158,13 +156,21 @@ class Benchmarking:
         results = {}
         name_counts = {}
         final_names = []
-        for estimator, custom_name in zip(self.estimators, self.estimator_names):
-            base = custom_name if custom_name is not None else estimator.__class__.__name__
+        for estimator, custom_name in zip(
+            self.estimators, self.estimator_names, strict=True
+        ):
+            base = (
+                custom_name if custom_name is not None else estimator.__class__.__name__
+            )
             name_counts[base] = name_counts.get(base, 0) + 1
 
         name_indices = {}
-        for estimator, custom_name in zip(self.estimators, self.estimator_names):
-            base = custom_name if custom_name is not None else estimator.__class__.__name__
+        for estimator, custom_name in zip(
+            self.estimators, self.estimator_names, strict=True
+        ):
+            base = (
+                custom_name if custom_name is not None else estimator.__class__.__name__
+            )
             if name_counts[base] > 1:
                 idx = name_indices.get(base, 0)
                 est_name = f"{base}_{idx}"
@@ -174,7 +180,7 @@ class Benchmarking:
             final_names.append(est_name)
 
         # Run cross-validation for each estimator
-        for estimator, est_name in zip(self.estimators, final_names):
+        for estimator, est_name in zip(self.estimators, final_names, strict=True):
             cv_results = cross_validate(
                 estimator,
                 X_inner,
