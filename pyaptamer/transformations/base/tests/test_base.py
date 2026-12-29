@@ -17,6 +17,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.utils.validation import check_is_fitted
 
 from pyaptamer.data import MoleculeLoader
+from pyaptamer.registry import OBJECT_TAG_REGISTER
 from pyaptamer.transformations.base import BaseTransform
 from pyaptamer.transformations.compose import ApplyToCols
 
@@ -101,15 +102,9 @@ class PackageConfig:
 
     # all tags used in the package; test_object_tags fails on unlisted tags
     valid_tags = [
-        "object_type",
-        "authors",
-        "maintainers",
-        "capability:y",
-        "capability:multivariate",
-        "property:fit_is_empty",
-        "property:elementwise",
-        "property:replaces_index",
-        "output_type",
+        tag.get_class_tag("tag_name")
+        for tag in OBJECT_TAG_REGISTER
+        if tag.get_class_tag("parent_type") in ("object", "transformer")
     ]
 
 
