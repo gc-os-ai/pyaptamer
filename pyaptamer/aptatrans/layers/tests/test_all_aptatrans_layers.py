@@ -199,12 +199,20 @@ def test_interaction_map(x_apta, x_prot):
     ],
 )
 def test_interaction_map_mismatch_input_features(x_apta, x_prot):
-    """Check InteractionMap() raises error for mismatched feature dimensions."""
+    """Check InteractionMap() rejects mismatched feature dimensions.
+
+    The check must raise `ValueError` rather than `AssertionError`, since `assert`
+    statements are stripped when Python runs with the `-O` flag, which would leave
+    the mismatch to surface as an opaque `RuntimeError` from `torch.matmul`.
+    """
     interaction_map = InteractionMap()
 
-    # should raise assertion error due to mismatched features
+    # should raise due to mismatched features
     with pytest.raises(
-        AssertionError,
-        match="The number of features of `x_apta` and `x_prot` must match",
+        ValueError,
+        match=(
+            "The number of features of `x_apta` and `x_prot` must match, got"
+            f" {x_apta.shape[-1]} and {x_prot.shape[-1]}."
+        ),
     ):
         interaction_map(x_apta, x_prot)
