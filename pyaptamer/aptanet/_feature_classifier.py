@@ -35,10 +35,10 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     ----------
     selector : sklearn regressor instance or None, default=None
         Estimator used for feature selection in ``SelectFromModel`` step. When
-        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
-        ``max_depth=9``, and ``random_state=self.random_state`` is used.
-        To change these parameters of the ``RandomForestRegressor``, pass a
-        ``RandomForestRegressor`` instance with different parameters.
+        ``None``, a ``RandomForestRegressor`` with
+        ``n_estimators=self.n_estimators``, ``max_depth=self.max_depth``, and
+        ``random_state=self.random_state`` is used. When a custom ``selector``
+        is provided, ``n_estimators`` and ``max_depth`` are ignored.
 
         The ``threshold`` parameter of ``SelectFromModel`` can be configured
         directly via the ``threshold`` parameter of this class.
@@ -85,6 +85,14 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
     weight_decay : float, default=0.0
         L2 regularisation (weight decay) applied by the optimizer. Increasing
         this value helps prevent the neural network from overfitting.
+    n_estimators : int, default=300
+        Number of trees in the default ``RandomForestRegressor`` used for
+        feature selection when ``selector`` is ``None``. Does not override a
+        user-provided custom ``selector``.
+    max_depth : int or None, default=9
+        Maximum depth of each tree in the default ``RandomForestRegressor``
+        used for feature selection when ``selector`` is ``None``. Does not
+        override a user-provided custom ``selector``.
     optimizer : torch.optim.Optimizer class, default=torch.optim.RMSprop
         PyTorch optimizer class to use for training the neural network.
     device : str or None, default=None
@@ -152,8 +160,8 @@ class AptaNetClassifier(ClassifierMixin, BaseEstimator):
 
         if self.selector is None:
             base_estimator = RandomForestRegressor(
-                n_estimators=300,
-                max_depth=9,
+                n_estimators=self.n_estimators,
+                max_depth=self.max_depth,
                 random_state=self.random_state,
             )
         else:
@@ -291,10 +299,10 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
     ----------
     selector : sklearn regressor instance or None, default=None
         Estimator used for feature selection in ``SelectFromModel`` step. When
-        ``None``, a ``RandomForestRegressor`` with ``n_estimators=300``,
-        ``max_depth=9``, and ``random_state=self.random_state`` is used.
-        To change these parameters of the ``RandomForestRegressor``, pass a
-        ``RandomForestRegressor`` instance with different parameters.
+        ``None``, a ``RandomForestRegressor`` with
+        ``n_estimators=self.n_estimators``, ``max_depth=self.max_depth``, and
+        ``random_state=self.random_state`` is used. When a custom ``selector``
+        is provided, ``n_estimators`` and ``max_depth`` are ignored.
 
         The ``threshold`` parameter of ``SelectFromModel`` can be configured
         directly via the ``threshold`` parameter of this class.
@@ -342,11 +350,13 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         L2 regularisation (weight decay) applied by the optimizer. Increasing
         this value helps prevent the neural network from overfitting.
     n_estimators : int, default=300
-        Number of trees in the ``RandomForestRegressor`` used for feature
-        selection. Ignored when a custom ``estimator`` is provided.
+        Number of trees in the default ``RandomForestRegressor`` used for
+        feature selection when ``selector`` is ``None``. Does not override a
+        user-provided custom ``selector``.
     max_depth : int or None, default=9
-        Maximum depth of each tree in the ``RandomForestRegressor`` used for
-        feature selection. Ignored when a custom ``estimator`` is provided.
+        Maximum depth of each tree in the default ``RandomForestRegressor``
+        used for feature selection when ``selector`` is ``None``. Does not
+        override a user-provided custom ``selector``.
     optimizer : torch.optim.Optimizer class, default=torch.optim.RMSprop
         PyTorch optimizer class to use for training the neural network.
     device : str or None, default=None
@@ -376,6 +386,8 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         alpha=0.9,
         eps=1e-08,
         weight_decay=0.0,
+        n_estimators=300,
+        max_depth=9,
         optimizer=None,
         device=None,
         random_state=None,
@@ -392,9 +404,10 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
         self.alpha = alpha
         self.eps = eps
         self.weight_decay = weight_decay
+        self.n_estimators = n_estimators
+        self.max_depth = max_depth
         self.optimizer = optimizer
         self.device = device
-        self.estimator = estimator
         self.random_state = random_state
         self.threshold = threshold
         self.verbose = verbose
@@ -404,8 +417,8 @@ class AptaNetRegressor(RegressorMixin, BaseEstimator):
 
         if self.selector is None:
             base_estimator = RandomForestRegressor(
-                n_estimators=300,
-                max_depth=9,
+                n_estimators=self.n_estimators,
+                max_depth=self.max_depth,
                 random_state=self.random_state,
             )
         else:
