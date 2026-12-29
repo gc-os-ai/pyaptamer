@@ -21,6 +21,7 @@ from sklearn.model_selection import cross_val_score
 
 from pyaptamer.base import BasePipelineDelegator
 from pyaptamer.data import MoleculeLoader
+from pyaptamer.registry import OBJECT_TAG_REGISTER
 
 SEQUENCES = {
     "aptamer_col": [
@@ -51,7 +52,11 @@ class PackageConfig:
 
     package_name = "pyaptamer"
 
-    valid_tags = ["object_type", "authors", "maintainers", "col_params"]
+    valid_tags = [
+        tag.get_class_tag("tag_name")
+        for tag in OBJECT_TAG_REGISTER
+        if tag.get_class_tag("parent_type") in ("object", "estimator")
+    ]
 
 
 class PipelineFixtureGenerator(PackageConfig, BaseFixtureGenerator):
