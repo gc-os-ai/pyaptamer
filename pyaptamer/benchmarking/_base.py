@@ -14,7 +14,7 @@ class Benchmarking:
     You can:
 
     - pass `X, y` (feature matrix and labels/targets) along with `cv`
-      to use any cross-validation strategy;
+      to the `run()` method to use any cross-validation strategy;
     - if you want a fixed train/test split, pass a `PredefinedSplit`
       object as `cv`.
 
@@ -22,16 +22,10 @@ class Benchmarking:
     ----------
     estimators : list[estimator] | estimator
         List of sklearn-like estimators implementing `fit` and `predict`.
-    metrics : list[callable] | callable
-        List of callables with signature `(y_true, y_pred) -> float`.
-    X : array-like
-        Feature matrix.
-    y : array-like
-        Target vector.
-    cv : int, CV splitter, or None, default=None
-        Cross-validation strategy. If `None`, defaults to 5-fold CV.
-        If you want to use an explicit train/test split, pass a
-        `PredefinedSplit` object.
+        Can also be a list of tuples (name, estimator) for custom naming.
+    metrics : list[callable | str] | callable | str
+        List of callables with signature `(y_true, y_pred) -> float`,
+        or string names compatible with sklearn (e.g., "accuracy", "f1").
 
     Attributes
     ----------
@@ -66,33 +60,52 @@ class Benchmarking:
     >>> bench = Benchmarking(
     ...     estimators=[clf],
     ...     metrics=[accuracy_score],
-    ...     X=X,
-    ...     y=y,
-    ...     cv=cv,
     ... )
-    >>> summary = bench.run()  # doctest: +SKIP
+    >>> summary = bench.run(X=X, y=y, cv=cv)  # doctest: +SKIP
     """
 
-    def __init__(self, estimators, metrics, X, y, cv=None):
-        self.estimators = estimators if isinstance(estimators, list) else [estimators]
+    def __init__(self, estimators, metrics):
+        # Handle estimators: can be estimators or (name, estimator) tuples
+        if not isinstance(estimators, list):
+            estimators = [estimators]
+        
+        self.estimators = []
+        self.estimator_names = []
+        
+        for est in estimators:
+            if isinstance(est, tuple) and len(est) == 2:
+                # (name, estimator) tuple
+                name, estimator = est
+                self.estimator_names.append(name)
+                self.estimators.append(estimator)
+            else:
+                # Just an estimator
+                self.estimators.append(est)
+                self.estimator_names.append(None)  # Will be auto-generated
+        
+        # Handle metrics: can be callables or strings
         self.metrics = metrics if isinstance(metrics, list) else [metrics]
-        self.X = X
-        self.y = y
-        self.cv = cv
         self.results = None
 
     def _to_scorers(self, metrics):
-        """Convert metric callables to a dict of scorers."""
+        """Convert metric callables or strings to a dict of scorers."""
         scorers = {}
         for metric in metrics:
-            if not callable(metric):
-                raise ValueError("Each metric should be a callable.")
-            name = (
-                metric.__name__
-                if hasattr(metric, "__name__")
-                else metric.__class__.__name__
-            )
-            scorers[name] = make_scorer(metric)
+            if isinstance(metric, str):
+                # String-based metric name (e.g., "accuracy", "f1")
+                scorers[metric] = metric
+            elif callable(metric):
+                # Callable metric
+                name = (
+                    metric.__name__
+                    if hasattr(metric, "__name__")
+                    else metric.__class__.__name__
+                )
+                scorers[name] = make_scorer(metric)
+            else:
+                raise ValueError(
+                    "Each metric should be a callable or a string metric name."
+                )
         return scorers
 
     def _to_df(self, results):
@@ -108,9 +121,20 @@ class Benchmarking:
         index = pd.MultiIndex.from_tuples(index, names=["estimator", "metric"])
         return pd.DataFrame(records, index=index, columns=["train", "test"])
 
-    def run(self):
+    def run(self, X, y, cv=None):
         """
         Train each estimator and evaluate with cross-validation.
+
+        Parameters
+        ----------
+        X : array-like
+            Feature matrix.
+        y : array-like
+            Target vector.
+        cv : int, CV splitter, or None, default=None
+            Cross-validation strategy. If `None`, defaults to 5-fold CV.
+            If you want to use an explicit train/test split, pass a
+            `PredefinedSplit` object.
 
         Returns
         -------
@@ -127,34 +151,41 @@ class Benchmarking:
         """
         self.scorers_ = self._to_scorers(self.metrics)
 
-        X = self.X
-        y = self.y
-
-        results = {}
-
-        # pre-cout class names so samclass estimaters get unique keys
-        name_counts = {}
-        for estimator in self.estimators:
-            base = estimator.__class__.__name__
-            name_counts[base] = name_counts.get(base, 0) + 1
-
         X_inner, y_inner = self._coerce_x_y(X, y)
 
+        results = {}
+        name_counts = {}
+        final_names = []
+        for estimator, custom_name in zip(
+            self.estimators, self.estimator_names, strict=True
+        ):
+            base = (
+                custom_name if custom_name is not None else estimator.__class__.__name__
+            )
+            name_counts[base] = name_counts.get(base, 0) + 1
+
         name_indices = {}
-        for estimator in self.estimators:
-            base = estimator.__class__.__name__
+        for estimator, custom_name in zip(
+            self.estimators, self.estimator_names, strict=True
+        ):
+            base = (
+                custom_name if custom_name is not None else estimator.__class__.__name__
+            )
             if name_counts[base] > 1:
                 idx = name_indices.get(base, 0)
                 est_name = f"{base}_{idx}"
                 name_indices[base] = idx + 1
             else:
                 est_name = base
+            final_names.append(est_name)
 
+        # Run cross-validation for each estimator
+        for estimator, est_name in zip(self.estimators, final_names, strict=True):
             cv_results = cross_validate(
                 estimator,
                 X_inner,
                 y_inner,
-                cv=self.cv,
+                cv=cv,
                 scoring=self.scorers_,
                 return_train_score=True,
             )
