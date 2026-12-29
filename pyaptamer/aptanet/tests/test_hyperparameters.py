@@ -143,3 +143,55 @@ def test_aptanet_hyperparameters_edge_cases():
     pipeline = clf.pipeline_
     selector = pipeline.named_steps["select"]
     assert selector.estimator.max_depth is None
+
+
+def test_classifier_default_selector_hyperparameter_propagation():
+    """
+    Regression test ensuring n_estimators, max_depth, and random_state are
+    propagated to the default RandomForestRegressor selector in
+    AptaNetClassifier.
+    """
+    clf = AptaNetClassifier(
+        selector=None,
+        n_estimators=5,
+        max_depth=2,
+        max_epochs=1,
+        random_state=42,
+    )
+
+    rng = np.random.default_rng(42)
+    X = rng.random((20, 10)).astype(np.float32)
+    y = np.array([0, 1] * 10, dtype=np.float32)
+
+    clf.fit(X, y)
+
+    forest = clf.pipeline_.named_steps["select"].estimator_
+    assert forest.n_estimators == 5
+    assert forest.max_depth == 2
+    assert forest.random_state == 42
+
+
+def test_regressor_default_selector_hyperparameter_propagation():
+    """
+    Regression test ensuring n_estimators, max_depth, and random_state are
+    propagated to the default RandomForestRegressor selector in
+    AptaNetRegressor.
+    """
+    reg = AptaNetRegressor(
+        selector=None,
+        n_estimators=5,
+        max_depth=2,
+        max_epochs=1,
+        random_state=42,
+    )
+
+    rng = np.random.default_rng(42)
+    X = rng.random((20, 10)).astype(np.float32)
+    y = rng.random(20).astype(np.float32)
+
+    reg.fit(X, y)
+
+    forest = reg.pipeline_.named_steps["select"].estimator_
+    assert forest.n_estimators == 5
+    assert forest.max_depth == 2
+    assert forest.random_state == 42
