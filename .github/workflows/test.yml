@@ -41,8 +41,10 @@ jobs:
 
       - name: Get changed files
         id: changed-files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          CHANGED_FILES=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.sha }} | tr '\n' ' ')
+          CHANGED_FILES=$(git diff --name-only --diff-filter=d "$BASE_SHA" "${{ github.sha }}" | tr '\n' ' ')
           echo "CHANGED_FILES=${CHANGED_FILES}" >> $GITHUB_ENV
 
       - name: Print changed files
