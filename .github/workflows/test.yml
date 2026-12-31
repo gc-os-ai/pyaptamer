@@ -16,7 +16,10 @@ on:
 
 concurrency:
   group: ${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull request runs are superseded by a newer push. A run for a push to
+  # main must finish: cancelling it leaves that commit's changes untested, since
+  # the next push's run only covers the range after it.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   code-quality:
