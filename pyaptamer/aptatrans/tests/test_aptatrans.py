@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
+from sklearn.exceptions import NotFittedError
 from sklearn.utils.estimator_checks import parametrize_with_checks
 
 from pyaptamer.aptatrans import (
@@ -316,6 +317,56 @@ def test_classifier_model_starts_from_the_given_network():
     fitted_shapes = {k: v.shape for k, v in clf.model_.state_dict().items()}
     assert fitted_shapes == {k: v.shape for k, v in before.items()}
     assert all(torch.equal(model.state_dict()[k], v) for k, v in before.items())
+
+
+def test_classifier_predict_proba_single_avoids_batch_padding():
+    """Run one row in eval/no_grad without padding to batch_size."""
+    X, y = _ids()
+    clf = AptaTransClassifier(apta_max_len=8, batch_size=16, **SMALL_NET).fit(X, y)
+
+    calls = []
+
+    def hook(module, args):
+        calls.append(
+            (
+                args[0].shape[0],
+                args[1].shape[0],
+                module.training,
+                torch.is_grad_enabled(),
+            )
+        )
+
+    handle = clf.model_.register_forward_pre_hook(hook)
+    try:
+        clf.model_.train()
+        proba_single = clf._predict_proba_single(X[:1])
+        single_calls = list(calls)
+
+        calls.clear()
+        proba_padded = clf.predict_proba(X[:1])
+        padded_calls = list(calls)
+    finally:
+        handle.remove()
+
+    assert single_calls == [(1, 1, False, False)]
+    assert padded_calls == [(16, 16, False, False)]
+    assert not clf.model_.training
+    assert proba_single.shape == (1, 2)
+    assert proba_single.dtype == np.float64
+    np.testing.assert_allclose(proba_single.sum(axis=1), 1.0)
+    np.testing.assert_allclose(proba_single, proba_padded, atol=1e-6, rtol=1e-6)
+
+
+def test_classifier_predict_proba_single_validation():
+    """_predict_proba_single requires a fitted estimator and exactly one sample."""
+    X, y = _ids()
+    clf = AptaTransClassifier(apta_max_len=8, batch_size=16, **SMALL_NET)
+    with pytest.raises(NotFittedError):
+        clf._predict_proba_single(X[:1])
+
+    clf.fit(X, y)
+    with pytest.raises(ValueError, match="Expected exactly 1 sample, got 2."):
+        clf._predict_proba_single(X[:2])
 
 
 @pytest.fixture(scope="module")

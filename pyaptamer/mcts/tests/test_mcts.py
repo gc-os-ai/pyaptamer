@@ -3,10 +3,15 @@
 __author__ = ["nennomp"]
 
 
+import random
+
 import numpy as np
 import pytest
+from sklearn.dummy import DummyClassifier
 
-from pyaptamer.experiments import AptamerEvalAptaNet
+from pyaptamer.aptatrans import AptaTransClassifier, AptaTransPipeline
+from pyaptamer.data import MoleculeLoader
+from pyaptamer.experiments import AptamerEvalAptaNet, AptamerEvalAptaTrans
 from pyaptamer.mcts import MCTS
 from pyaptamer.mcts._algorithm import TreeNode
 
@@ -352,3 +357,107 @@ class TestMCTS:
         assert "MCTS(" in r_with_exp
         assert "experiment=" in r_with_exp
         assert "None" not in r_with_exp
+
+
+def test_mcts_aptatrans_uses_single_candidate_inference(monkeypatch):
+    """MCTS with AptaTrans scores every candidate as batch size 1."""
+    aptamer = "AGCUUAGCGUACAGCUUAAA"
+    protein = "ACDEFGHIKACDEFGHIK"
+    X = MoleculeLoader(data={"aptamer": [aptamer] * 8, "protein": [protein] * 8})
+    y = np.array([0, 1] * 4)
+    clf = AptaTransClassifier(
+        apta_max_len=8,
+        in_dim=8,
+        n_heads=2,
+        n_encoder_layers=1,
+        conv_layers=[1, 1, 1],
+        max_epochs=1,
+        batch_size=16,
+        random_state=0,
+    )
+    pipe = AptaTransPipeline(
+        prot_words={"ACD": 2.0, "EFG": 2.0, "A": 0.0},
+        apta_max_len=8,
+        prot_max_len=8,
+        estimator=clf,
+    ).fit(X, y)
+    fitted_clf = pipe.pipeline_[-1]
+
+    single_calls = []
+    model_batch_sizes = []
+    orig_single = fitted_clf._predict_proba_single
+
+    def spy_single(tokens):
+        single_calls.append(tokens.shape[0])
+        return orig_single(tokens)
+
+    def fail_predict_proba(*args, **kwargs):
+        raise AssertionError("MCTS should not invoke padded predict_proba()")
+
+    def hook(_module, args):
+        model_batch_sizes.append((args[0].shape[0], args[1].shape[0]))
+
+    handle = fitted_clf.model_.register_forward_pre_hook(hook)
+    rng_state = random.getstate()
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(fitted_clf, "_predict_proba_single", spy_single)
+            patch.setattr(pipe, "predict_proba", fail_predict_proba)
+            patch.setattr(fitted_clf, "predict_proba", fail_predict_proba)
+            random.seed(0)
+            experiment = AptamerEvalAptaTrans(target=protein, pipeline=pipe)
+            result = MCTS(experiment=experiment, depth=3, n_iterations=2).run(
+                verbose=False
+            )
+    finally:
+        random.setstate(rng_state)
+        handle.remove()
+
+    # depth * n_iterations simulations plus 1 final candidate evaluation
+    assert single_calls == [1] * 7
+    assert model_batch_sizes == [(1, 1)] * 7
+    assert set(result.keys()) == {"candidate", "sequence", "score"}
+    assert len(result["candidate"]) == 3
+    assert len(result["sequence"]) == 6
+    assert isinstance(result["score"], np.float64)
+    assert 0.0 <= result["score"] <= 1.0
+
+    cand_loader = MoleculeLoader(
+        data={pipe.aptamer_col: [result["candidate"]], pipe.protein_col: [protein]}
+    )
+    padded_score = pipe.predict_proba(cand_loader)[0, 1]
+    np.testing.assert_allclose(result["score"], padded_score, atol=1e-6, rtol=1e-6)
+
+
+def test_mcts_aptatrans_dummy_classifier_fallback(monkeypatch):
+    """MCTS with a non-AptaTransClassifier still uses pipeline.predict_proba()."""
+    aptamer = "AGCUUAGCGUACAGCUUAAA"
+    protein = "ACDEFGHIKACDEFGHIK"
+    X = MoleculeLoader(data={"aptamer": [aptamer] * 4, "protein": [protein] * 4})
+    y = np.array([0, 1, 1, 1])
+    pipe = AptaTransPipeline(
+        prot_words={"ACD": 2.0, "EFG": 2.0, "A": 0.0},
+        apta_max_len=8,
+        prot_max_len=8,
+        estimator=DummyClassifier(strategy="prior"),
+    ).fit(X, y)
+
+    calls = []
+    orig_predict_proba = pipe.predict_proba
+
+    def spy_predict_proba(*args, **kwargs):
+        calls.append(True)
+        return orig_predict_proba(*args, **kwargs)
+
+    monkeypatch.setattr(pipe, "predict_proba", spy_predict_proba)
+    rng_state = random.getstate()
+    try:
+        random.seed(0)
+        experiment = AptamerEvalAptaTrans(target=protein, pipeline=pipe)
+        result = MCTS(experiment=experiment, depth=3, n_iterations=2).run(verbose=False)
+    finally:
+        random.setstate(rng_state)
+
+    assert len(calls) == 7
+    assert isinstance(result["score"], np.float64)
+    assert result["score"] == np.float64(0.75)

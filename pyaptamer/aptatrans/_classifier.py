@@ -310,24 +310,39 @@ class AptaTransClassifier(ClassifierMixin, BaseEstimator):
         padded[:, : block.shape[1]] = block
         return torch.as_tensor(padded)
 
-    def _forward(self, X, imap=False):
-        """Run the network over X in minibatches and return a numpy array."""
+    def _prepare_inference(self, X):
+        """Validate X for inference and return token tensors and the model device."""
         check_is_fitted(self)
         X = validate_data(self, X, reset=False)
         x_apta, x_prot = self._to_tensors(X)
+        self.model_.eval()
+        device = next(self.model_.parameters()).device
+        return x_apta, x_prot, device
+
+    def _forward(self, X, imap=False):
+        """Run the network over X in minibatches and return a numpy array."""
+        x_apta, x_prot, device = self._prepare_inference(X)
         n_rows = len(x_apta)
         n_fill = -n_rows % self.batch_size
         x_apta = torch.cat([x_apta, x_apta[-1:].expand(n_fill, -1)])
         x_prot = torch.cat([x_prot, x_prot[-1:].expand(n_fill, -1)])
-        self.model_.eval()
         forward = self.model_.forward_imap if imap else self.model_
-        device = next(self.model_.parameters()).device
         loader = DataLoader(TensorDataset(x_apta, x_prot), batch_size=self.batch_size)
         with torch.no_grad():
             out = [
                 forward(apta.to(device), prot.to(device)).cpu() for apta, prot in loader
             ]
         return torch.cat(out)[:n_rows].numpy()
+
+    def _predict_proba_single(self, X):
+        """Predict class probabilities for one sample without batch-size padding."""
+        x_apta, x_prot, device = self._prepare_inference(X)
+        if len(x_apta) != 1:
+            raise ValueError(f"Expected exactly 1 sample, got {len(x_apta)}.")
+        with torch.no_grad():
+            out = self.model_(x_apta.to(device), x_prot.to(device)).cpu().numpy()
+        p_positive = out[:, 0].astype(np.float64)
+        return np.column_stack([1 - p_positive, p_positive])
 
     def predict_proba(self, X):
         """Predict class probabilities.
