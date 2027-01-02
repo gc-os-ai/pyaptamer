@@ -145,6 +145,11 @@ def spearman_p(x, y) -> float:
     float
         Right-tail p-value for a positive trend.
 
+    Raises
+    ------
+    ValueError
+        If ``x`` and ``y`` have different lengths.
+
     Examples
     --------
     >>> from pyaptamer.mpbind import spearman_p
@@ -155,6 +160,8 @@ def spearman_p(x, y) -> float:
     >>> spearman_p([0, 1, 2, 3], [1, 1, 1, 1])
     1.0
     """
+    if len(x) != len(y):
+        raise ValueError(f"x and y must have equal length, got {len(x)} and {len(y)}.")
     if len(x) < 2:
         return 1.0
     if len(x) == 2:
