@@ -142,3 +142,21 @@ def test_spearman_p_matches_right_tail():
 def test_spearman_p_treats_a_non_positive_trend_as_one(x, y, expected):
     """As in the Java version, only a rising trend has a p-value below one."""
     assert spearman_p(x, y) == expected
+
+
+@pytest.mark.parametrize(
+    ("x", "y"),
+    [
+        ([0, 1], [1, 2, 0]),  # two rounds, y longer
+        ([0, 1], [5]),  # two rounds, y shorter
+        ([0], [1, 2, 3]),  # one round
+        ([], [1]),  # no rounds
+        ([0, 1, 2], [1, 2]),  # t approximation path
+    ],
+)
+def test_spearman_helpers_reject_unequal_lengths(x, y):
+    """x and y must pair up round by round for both p and Z helpers."""
+    with pytest.raises(ValueError, match="equal length"):
+        spearman_p(x, y)
+    with pytest.raises(ValueError, match="equal length"):
+        spearman_z(x, y)
