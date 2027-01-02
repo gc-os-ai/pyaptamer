@@ -139,6 +139,7 @@ This page documents the public API.
    RaptGenLightning
    CNNPHMMVAE
    CNNPHMMVAEFast
+   VAE
 ```
 
 ## Monte Carlo Tree Search
@@ -209,6 +210,33 @@ Scoring functions that connect a model to the search.
    load_sample_fastq
 ```
 
+```{eval-rst}
+.. currentmodule:: pyaptamer.datasets.dataclasses
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   APIDataset
+   MaskedDataset
+```
+
+## MPBind
+
+```{eval-rst}
+.. currentmodule:: pyaptamer.mpbind
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   fisher_p
+   fisher_z
+   spearman_p
+   spearman_z
+   z_from_p
+```
+
 ## Benchmarking
 
 ```{eval-rst}
@@ -231,6 +259,16 @@ Scoring functions that connect a model to the search.
    :nosignatures:
 
    BasePipelineDelegator
+```
+
+```{eval-rst}
+.. currentmodule:: pyaptamer.transformations.base
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   BaseTransform
 ```
 
 ## Utilities
