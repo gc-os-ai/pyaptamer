@@ -1,9 +1,12 @@
 __author__ = ["siddharth7113"]
 
+from functools import partial
+
 import numpy as np
 import pandas as pd
 import pytest
-from sklearn.metrics import accuracy_score, mean_squared_error
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, mean_squared_error
 from sklearn.model_selection import PredefinedSplit
 
 from pyaptamer.aptanet import AptaNetPipeline, AptaNetRegressor
@@ -135,3 +138,50 @@ def test_benchmarking_single_estimator_name_unchanged(aptamer_seq, protein_seq):
 
     assert len(summary) == 1
     assert ("AptaNetPipeline", "accuracy_score") in summary.index
+
+
+def test_benchmarking_same_name_metrics_no_overwrite():
+    """
+    Check that two metrics sharing a ``__name__`` produce two rows, not one.
+    Regression test for silent metric overwrite via the scorer name key.
+    """
+    X = np.random.RandomState(0).rand(40, 4)
+    y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
+
+    metrics = [
+        partial(f1_score, average="macro"),
+        partial(f1_score, average="micro"),
+    ]
+
+    bench = Benchmarking(
+        estimators=[LogisticRegression()],
+        metrics=metrics,
+        X=X,
+        y=y,
+        cv=3,
+    )
+    summary = bench.run()
+
+    assert len(summary) == 2
+    assert ("LogisticRegression", "partial_0") in summary.index
+    assert ("LogisticRegression", "partial_1") in summary.index
+
+
+def test_benchmarking_single_metric_name_unchanged():
+    """
+    Check that a uniquely named metric keeps its plain name (no index suffix).
+    """
+    X = np.random.RandomState(0).rand(40, 4)
+    y = np.array([0] * 20 + [1] * 20, dtype=np.float32)
+
+    bench = Benchmarking(
+        estimators=[LogisticRegression()],
+        metrics=[accuracy_score],
+        X=X,
+        y=y,
+        cv=3,
+    )
+    summary = bench.run()
+
+    assert len(summary) == 1
+    assert ("LogisticRegression", "accuracy_score") in summary.index

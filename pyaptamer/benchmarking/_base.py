@@ -24,6 +24,9 @@ class Benchmarking:
         List of sklearn-like estimators implementing `fit` and `predict`.
     metrics : list[callable] | callable
         List of callables with signature `(y_true, y_pred) -> float`.
+        Metrics sharing a `__name__`, such as two `functools.partial`
+        wrappers of the same function, are suffixed `_0`, `_1` in the
+        results index, in the order they are passed.
     X : array-like
         Feature matrix.
     y : array-like
@@ -82,16 +85,35 @@ class Benchmarking:
         self.results = None
 
     def _to_scorers(self, metrics):
-        """Convert metric callables to a dict of scorers."""
-        scorers = {}
+        """Convert metric callables to a dict of scorers.
+
+        Metrics that resolve to the same name - two ``functools.partial``
+        objects or two lambdas, for example - are suffixed ``_0``, ``_1``,
+        so that none is silently dropped. This mirrors how :meth:`run`
+        names several estimators of the same class.
+        """
+        names = []
+        name_counts = {}
         for metric in metrics:
             if not callable(metric):
                 raise ValueError("Each metric should be a callable.")
-            name = (
+            base = (
                 metric.__name__
                 if hasattr(metric, "__name__")
                 else metric.__class__.__name__
             )
+            names.append(base)
+            name_counts[base] = name_counts.get(base, 0) + 1
+
+        scorers = {}
+        name_indices = {}
+        for metric, base in zip(metrics, names, strict=True):
+            if name_counts[base] > 1:
+                idx = name_indices.get(base, 0)
+                name_indices[base] = idx + 1
+                name = f"{base}_{idx}"
+            else:
+                name = base
             scorers[name] = make_scorer(metric)
         return scorers
 
